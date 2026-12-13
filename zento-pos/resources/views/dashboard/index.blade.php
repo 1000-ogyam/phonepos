@@ -5,89 +5,106 @@
         $hour = now()->hour;
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
         $firstName = explode(' ', trim(auth()->user()->name))[0] ?? auth()->user()->name;
+        $receipts = $today['sales_count'] === 1 ? '1 receipt' : $today['sales_count'].' receipts';
+        $change = $yesterdayRevenue > 0
+            ? (int) round((($today['revenue'] - $yesterdayRevenue) / $yesterdayRevenue) * 100)
+            : null;
     @endphp
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $greeting }}, {{ $firstName }}</h1>
-            <p class="mt-0.5 text-sm text-slate-500">{{ $branchName }} · {{ now()->format('l, d M Y') }}</p>
-        </div>
-        @if (auth()->user()->hasPermission('pos.access'))
-            <a href="{{ route('pos.index') }}" class="inline-flex h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">Open POS</a>
-        @endif
-    </div>
-
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-2xl bg-emerald-600 p-4 text-white">
-            <p class="text-sm text-emerald-100">Today's sales</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight">{{ money($today['revenue']) }}</p>
-            <p class="mt-1 text-xs text-emerald-100">{{ $today['sales_count'] }} {{ $today['sales_count'] === 1 ? 'receipt' : 'receipts' }} · Yesterday {{ money($yesterdayRevenue) }}</p>
-        </div>
-        <x-card>
-            <p class="text-sm text-slate-500">Gross profit</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ money($today['gross_profit']) }}</p>
-            <p class="mt-1 text-xs text-slate-400">Before expenses</p>
-        </x-card>
-        <x-card>
-            <p class="text-sm text-slate-500">Net</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight {{ $today['net_profit'] < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ money($today['net_profit']) }}</p>
-            <p class="mt-1 text-xs text-slate-400">After today's expenses</p>
-        </x-card>
-        <x-card>
-            <p class="text-sm text-slate-500">Expenses</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ money($today['expenses']) }}</p>
-            <p class="mt-1 text-xs text-slate-400">Recorded today</p>
-        </x-card>
-    </div>
-
-    <div class="mt-3 flex flex-wrap gap-2">
-        @if (auth()->user()->hasPermission('inventory.view'))
-            <a href="{{ route('inventory.index', ['filter' => 'low']) }}" class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm ring-1 {{ $lowStock > 0 ? 'text-amber-800 ring-amber-200' : 'text-slate-600 ring-slate-200' }}">
-                <span class="h-1.5 w-1.5 rounded-full {{ $lowStock > 0 ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
-                Low stock · {{ $lowStock }}
-            </a>
-        @else
-            <span class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200">Low stock · {{ $lowStock }}</span>
-        @endif
-        @if (auth()->user()->hasPermission('dealers.view'))
-            <a href="{{ route('dealers.index') }}" class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:text-emerald-700">
-                Dealer balances · {{ money($dealerBalance) }}
-            </a>
-        @else
-            <span class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200">Dealer balances · {{ money($dealerBalance) }}</span>
-        @endif
-        @if (auth()->user()->hasPermission('reports.view'))
-            <a href="{{ route('reports.index') }}" class="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:text-emerald-700">Reports</a>
-        @endif
-    </div>
-
-    <div class="mt-3 grid items-start gap-3 lg:grid-cols-5">
-        <x-card class="lg:col-span-3">
-            <div class="flex items-baseline justify-between gap-3">
-                <h2 class="text-sm font-semibold text-slate-800">Last 7 days</h2>
-                <p class="text-sm text-slate-500">{{ money($weekTotal) }}</p>
+    <div class="dash">
+        <header class="dash-head">
+            <div>
+                <p class="dash-kicker">{{ $greeting }}</p>
+                <h1 class="dash-title">{{ $firstName }}</h1>
+                <p class="dash-meta">{{ $branchName }} · {{ now()->format('l, d M Y') }}</p>
             </div>
-            <div class="mt-3 h-56">
-                <canvas id="salesChart"></canvas>
-            </div>
-        </x-card>
-        <x-card class="lg:col-span-2">
-            <div class="flex items-center justify-between gap-3">
-                <h2 class="text-sm font-semibold text-slate-800">Recent activity</h2>
-                @if (auth()->user()->hasPermission('activity.view'))
-                    <a href="{{ route('activity.index') }}" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">View all</a>
-                @endif
-            </div>
-            <ul class="mt-2 divide-y divide-slate-100">
-                @forelse ($activity as $log)
-                    <li class="py-2.5">
-                        <p class="text-sm text-slate-800">{{ $log->description }}</p>
-                        <p class="text-xs text-slate-400">{{ $log->user?->name ?? 'System' }} · {{ local_dt($log->created_at) }}</p>
-                    </li>
-                @empty
-                    <li class="py-6 text-sm text-slate-500">No activity yet.</li>
-                @endforelse
-            </ul>
-        </x-card>
+            @if (auth()->user()->hasPermission('pos.access'))
+                <a href="{{ route('pos.index') }}" class="dash-action">Open POS</a>
+            @endif
+        </header>
+
+        <section class="dash-stats" aria-label="Today">
+            <article class="dash-stat dash-stat--sales">
+                <p class="dash-label">Today's sales</p>
+                <p class="dash-value">{{ money($today['revenue']) }}</p>
+                <p class="dash-note">
+                    {{ $receipts }}
+                    @if ($change !== null)
+                        · {{ $change > 0 ? '+' : '' }}{{ $change }}% vs yesterday
+                    @else
+                        · Yesterday {{ money($yesterdayRevenue) }}
+                    @endif
+                </p>
+            </article>
+            <article class="dash-stat dash-stat--gross">
+                <p class="dash-label">Gross profit</p>
+                <p class="dash-value">{{ money($today['gross_profit']) }}</p>
+                <p class="dash-note">Sales minus the cost of what was sold</p>
+            </article>
+            <article class="dash-stat dash-stat--net">
+                <p class="dash-label">Net profit</p>
+                <p class="dash-value {{ $today['net_profit'] < 0 ? 'is-down' : '' }}">{{ money($today['net_profit']) }}</p>
+                <p class="dash-note">Gross profit after today's expenses</p>
+            </article>
+            <article class="dash-stat dash-stat--expense">
+                <p class="dash-label">Expenses</p>
+                <p class="dash-value">{{ money($today['expenses']) }}</p>
+                <p class="dash-note">Recorded for today</p>
+            </article>
+        </section>
+
+        <section class="dash-follow" aria-label="Follow up">
+            @if (auth()->user()->hasPermission('inventory.view'))
+                <a href="{{ route('inventory.index', ['filter' => 'low']) }}" class="dash-link {{ $lowStock > 0 ? 'is-warn' : '' }}">
+                    <div class="dash-link-top">
+                        <p class="dash-label">Needs restock</p>
+                        <strong>{{ $lowStock }}</strong>
+                    </div>
+                    <p>{{ $lowStock > 0 ? 'Products at or below their reorder level.' : 'Every product is above its reorder level.' }}</p>
+                </a>
+            @endif
+            @if (auth()->user()->hasPermission('dealers.view'))
+                <a href="{{ route('dealers.index') }}" class="dash-link {{ $dealerBalance > 0 ? 'is-warn' : '' }}">
+                    <div class="dash-link-top">
+                        <p class="dash-label">Dealer balances</p>
+                        <strong>{{ money($dealerBalance) }}</strong>
+                    </div>
+                    <p>{{ $dealerBalance > 0 ? 'Still out with dealers and not yet paid.' : 'Dealers are paid up.' }}</p>
+                </a>
+            @endif
+        </section>
+
+        <section class="dash-split">
+            <article class="dash-panel">
+                <div class="dash-panel-head">
+                    <div>
+                        <h2>Sales this week</h2>
+                        <p class="dash-note">The last 7 days, including today.</p>
+                    </div>
+                    <p class="dash-week">{{ money($weekTotal) }}</p>
+                </div>
+                <div class="dash-chart">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </article>
+            <article class="dash-panel">
+                <div class="dash-panel-head">
+                    <h2>Recent activity</h2>
+                    @if (auth()->user()->hasPermission('activity.view'))
+                        <a href="{{ route('activity.index') }}" class="dash-more">View all</a>
+                    @endif
+                </div>
+                <ul class="dash-activity">
+                    @forelse ($activity as $log)
+                        <li>
+                            <p>{{ $log->description }}</p>
+                            <small>{{ $log->user?->name ?? 'System' }}@if ($log->user?->role) · {{ $log->user->role->name }}@endif · {{ local_dt($log->created_at) }}</small>
+                        </li>
+                    @empty
+                        <li><p>No activity yet.</p></li>
+                    @endforelse
+                </ul>
+            </article>
+        </section>
     </div>
 @endsection
 @push('scripts')
@@ -95,6 +112,10 @@
     document.addEventListener('DOMContentLoaded', () => {
         const canvas = document.getElementById('salesChart');
         if (!canvas || !window.Chart) return;
+        const context = canvas.getContext('2d');
+        const gradient = context.createLinearGradient(0, 0, 0, 220);
+        gradient.addColorStop(0, '#34d399');
+        gradient.addColorStop(1, '#059669');
         new window.Chart(canvas, {
             type: 'bar',
             data: {
@@ -102,18 +123,18 @@
                 datasets: [{
                     label: 'Sales',
                     data: @json($series['values']),
-                    backgroundColor: '#059669',
+                    backgroundColor: gradient,
                     borderRadius: 8,
-                    maxBarThickness: 28,
+                    maxBarThickness: 36,
                 }],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                plugins: { legend: { display: false }, tooltip: { displayColors: false } },
                 scales: {
-                    x: { grid: { display: false }, ticks: { color: '#64748b' } },
-                    y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8' } },
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: '#64748b', font: { size: 12 } } },
+                    y: { beginAtZero: true, border: { display: false }, grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 12 } } },
                 },
             },
         });

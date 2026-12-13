@@ -40,6 +40,11 @@
                         <td class="px-4 py-3 text-right space-x-3">
                             @if (auth()->user()->hasPermission('dealers.manage'))
                                 <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
+                                <form method="POST" action="{{ route('dealers.destroy', $dealer) }}" class="inline" data-confirm="Delete {{ $dealer->name }}?">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="text-rose-700">Delete</button>
+                                </form>
                             @endif
                             <a class="text-emerald-700" href="{{ route('dealers.show', $dealer) }}">Open</a>
                         </td>

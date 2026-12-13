@@ -32,7 +32,7 @@ class DashboardController extends Controller
             ->sum(fn (Dealer $dealer) => max(0, $dealer->balance()));
 
         $activity = ActivityLog::query()
-            ->with('user')
+            ->with('user.role')
             ->forBranch()
             ->latest()
             ->limit(8)

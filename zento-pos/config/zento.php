@@ -54,7 +54,7 @@ return [
         ['label' => 'Expenses', 'route' => 'expenses.index', 'active' => 'expenses.*', 'permission' => 'expenses.manage', 'icon' => 'receipt'],
         ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.*', 'permission' => 'staff.view', 'icon' => 'badge'],
         ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'permission' => 'reports.view', 'icon' => 'chart'],
-        ['label' => 'Transfers', 'route' => 'transfers.index', 'active' => 'transfers.*', 'permission' => 'transfers.manage', 'icon' => 'truck'],
+        ['label' => 'Stock transfer', 'route' => 'transfers.index', 'active' => 'transfers.*', 'permission' => 'transfers.manage', 'icon' => 'truck'],
         ['label' => 'Weekly Report', 'route' => 'weekly.index', 'active' => 'weekly.*', 'permission' => 'weekly.view', 'icon' => 'calendar'],
         ['label' => 'Profit Summary', 'route' => 'profit.index', 'active' => 'profit.*', 'permission' => 'profit.view', 'icon' => 'trending'],
         ['label' => 'Momo & Cash', 'route' => 'cash.index', 'active' => 'cash.*', 'permission' => 'cash.manage', 'icon' => 'wallet'],

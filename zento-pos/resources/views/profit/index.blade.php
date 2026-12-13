@@ -12,7 +12,8 @@
         </select>
         <button class="btn-secondary">Update</button>
     </form>
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <x-card><p class="text-sm text-slate-500">Revenue</p><p class="text-xl font-semibold">{{ money($summary['revenue']) }}</p><p class="mt-1 text-xs text-slate-400">{{ $summary['sales_count'] }} {{ $summary['sales_count'] === 1 ? 'receipt' : 'receipts' }}</p></x-card>
         <x-card><p class="text-sm text-slate-500">Gross profit</p><p class="text-xl font-semibold">{{ money($summary['gross_profit']) }}</p></x-card>
         <x-card><p class="text-sm text-slate-500">Expenses</p><p class="text-xl font-semibold">{{ money($summary['expenses']) }}</p></x-card>
         <x-card><p class="text-sm text-slate-500">Net profit</p><p class="text-xl font-semibold">{{ money($summary['net_profit']) }}</p></x-card>
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         data: {
             labels: @json($rows->pluck('label')),
             datasets: [
+                { label: 'Revenue', data: @json($rows->pluck('revenue')), backgroundColor: '#34d399' },
                 { label: 'Gross', data: @json($rows->pluck('gross_profit')), backgroundColor: '#059669' },
                 { label: 'Expenses', data: @json($rows->pluck('expenses')), backgroundColor: '#E8A317' },
                 { label: 'Net', data: @json($rows->pluck('net_profit')), backgroundColor: '#0F766E' },

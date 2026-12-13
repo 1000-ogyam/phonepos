@@ -148,6 +148,7 @@ $register = function () {
             Route::post('/dealers', [DealerController::class, 'store'])->name('dealers.store');
             Route::get('/dealers/{dealer}/edit', [DealerController::class, 'edit'])->name('dealers.edit');
             Route::put('/dealers/{dealer}', [DealerController::class, 'update'])->name('dealers.update');
+            Route::delete('/dealers/{dealer}', [DealerController::class, 'destroy'])->name('dealers.destroy');
             Route::post('/dealers/{dealer}/supply', [DealerController::class, 'supply'])->name('dealers.supply');
             Route::post('/dealers/{dealer}/payments', [DealerController::class, 'payment'])->name('dealers.payments.store');
             Route::post('/dealers/{dealer}/items/{item}/return', [DealerController::class, 'returnItem'])->name('dealers.items.return');

@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\Dealer;
 use App\Models\DealerSupplyItem;
 use App\Models\ProductUnit;
+use App\Services\ActivityLogger;
 use App\Services\DealerService;
 use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
@@ -98,6 +99,19 @@ class DealerController extends Controller
         $dealer->update($data);
 
         return back()->with('success', 'Dealer updated.');
+    }
+
+    public function destroy(Dealer $dealer, ActivityLogger $log): RedirectResponse
+    {
+        if ($dealer->phonesKept() > 0) {
+            return back()->with('error', 'This dealer still has phones. Return them before deleting.');
+        }
+
+        $name = $dealer->name;
+        $dealer->delete();
+        $log->log('dealer.deleted', "Deleted dealer {$name}", $dealer);
+
+        return back()->with('success', 'Dealer deleted.');
     }
 
     public function supply(DealerSupplyRequest $request, Dealer $dealer, DealerService $dealers): RedirectResponse

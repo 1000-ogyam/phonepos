@@ -9,9 +9,9 @@
             ['Expenses', 'Spending by date.', 'reports.expenses'],
             ['Profit', 'Revenue, cost, expenses, and net.', 'reports.profit'],
         ] as [$title, $text, $route])
-            <a href="{{ route($route) }}" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-amber-300">
-                <h2 class="text-lg font-semibold">{{ $title }}</h2>
-                <p class="mt-1 text-sm text-slate-500">{{ $text }}</p>
+            <a href="{{ route($route) }}" class="menu-card">
+                <h2>{{ $title }}</h2>
+                <p>{{ $text }}</p>
             </a>
         @endforeach
     </div>

@@ -6,6 +6,7 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SaleItem;
 use App\Services\ActivityLogger;
 use App\Services\StockService;
 use App\Support\BranchContext;
@@ -20,25 +21,37 @@ class ProductController extends Controller
     public function index(Request $request, StockService $stock): View
     {
         $search = trim((string) $request->query('q', ''));
+        $categoryId = $request->filled('category') ? $request->integer('category') : null;
+        $branchId = BranchContext::id();
         $products = Product::query()
             ->with(['category', 'brand'])
             ->withExists('movements')
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('name', 'like', "%{$search}%")
                         ->orWhere('sku', 'like', "%{$search}%")
                         ->orWhere('model', 'like', "%{$search}%")
-                        ->orWhere('barcode', 'like', "%{$search}%");
+                        ->orWhere('barcode', 'like', "%{$search}%")
+                        ->orWhereHas('category', fn ($category) => $category->where('name', 'like', "%{$search}%"));
                 });
             })
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
 
+        $profits = SaleItem::query()
+            ->selectRaw('product_id, SUM(total - (cost_price * quantity)) as profit')
+            ->when($branchId, fn ($query) => $query->whereHas('sale', fn ($sale) => $sale->where('branch_id', $branchId)))
+            ->groupBy('product_id')
+            ->pluck('profit', 'product_id');
+
         return view('products.index', [
             'products' => $products,
             'search' => $search,
-            'stock' => $stock->onHandMap(BranchContext::id()),
+            'categoryId' => $categoryId,
+            'stock' => $stock->onHandMap($branchId),
+            'profits' => $profits,
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),
         ]);

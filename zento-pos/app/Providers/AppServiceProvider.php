@@ -45,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
                     ? Branch::query()->where('is_active', true)->orderBy('name')->get()
                     : collect(),
                 'currentBranchId' => BranchContext::id(),
-                'businessName' => setting('business_name', 'Zento POS'),
+                'businessName' => setting('business_name', '1 Baron Phones'),
             ]);
         });
 

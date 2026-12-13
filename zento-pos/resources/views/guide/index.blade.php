@@ -6,7 +6,7 @@
         $can = fn (string $permission) => $user?->hasPermission($permission) ?? false;
     @endphp
 
-    <x-page-header title="How to use Zento" subtitle="Follow a selling day from sign-in to the receipt. Steps marked for a manager or the owner are hidden from a cashier’s menu." />
+    <x-page-header title="How to use ProdeskPOS" subtitle="Follow a selling day from sign-in to the receipt. Steps marked for a manager or the owner are hidden from a cashier’s menu." />
 
     <nav class="mb-4 flex gap-1.5 overflow-x-auto" aria-label="Guide sections">
         @foreach (['start' => 'Start', 'sell' => 'Sell', 'receipt' => 'Receipt', 'customer' => 'Customers', 'imei' => 'IMEI', 'stock' => 'Stock', 'money' => 'Money', 'close' => 'Close the day'] as $id => $label)
@@ -99,7 +99,7 @@
                 <li>Open <a href="{{ route('inventory.movements') }}" class="font-medium text-emerald-700">Movements</a> to see every stock in, sale, transfer, adjustment, and dealer movement. <a href="{{ route('inventory.purchases') }}" class="font-medium text-emerald-700">Receipts</a> lists each delivery with its cost.</li>
                 <li>Low stock shows on the dashboard and on Inventory. Open it to see what to reorder. Stock value uses the last cost.</li>
                 @if ($can('transfers.manage'))
-                    <li>To move units to another shop, open <a href="{{ route('transfers.index') }}" class="font-medium text-emerald-700">Transfers</a>, send them, and receive them at the other branch.</li>
+                    <li>To move units to another shop, open <a href="{{ route('transfers.index') }}" class="font-medium text-emerald-700">Stock transfer</a>. You can send several products at once, and stock updates on both shops.</li>
                 @else
                     <li>Moving stock to another shop is a transfer. A manager or the owner sends it, and the other shop receives it.</li>
                 @endif

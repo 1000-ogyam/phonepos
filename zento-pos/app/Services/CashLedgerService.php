@@ -107,4 +107,48 @@ class CashLedgerService
             'has_opening' => $entries->contains('type', 'opening'),
         ];
     }
+
+    public function periodSummary(int $branchId, string $channel, Carbon $from, Carbon $to, string $search = ''): array
+    {
+        $entries = CashLedger::query()
+            ->where('branch_id', $branchId)
+            ->where('channel', $channel)
+            ->whereBetween('entry_date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('entry_date')
+            ->orderBy('id')
+            ->get();
+
+        $needle = mb_strtolower(trim($search));
+        $matched = $needle === '' ? $entries : $entries->filter(function (CashLedger $entry) use ($needle) {
+            $haystack = mb_strtolower($entry->type.' '.($entry->note ?? '').' '.$entry->amount);
+
+            return str_contains($haystack, $needle);
+        })->values();
+
+        $openingEntry = $entries->firstWhere('type', 'opening');
+        $opening = (float) ($openingEntry->amount ?? 0);
+        $deposits = (float) $entries->where('type', 'deposit')->sum('amount');
+        $withdrawals = (float) $entries->where('type', 'withdrawal')->sum('amount');
+        $closing = $entries->where('type', 'closing')->last();
+        $posIn = (float) Payment::query()
+            ->where('branch_id', $branchId)
+            ->where('method', $channel)
+            ->whereBetween('paid_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->sum('amount');
+
+        $expected = round($opening + $deposits - $withdrawals + $posIn, 2);
+        $actual = $closing ? (float) $closing->amount : null;
+
+        return [
+            'entries' => $matched,
+            'opening' => $opening,
+            'deposits' => $deposits,
+            'withdrawals' => $withdrawals,
+            'pos_in' => $posIn,
+            'expected' => $expected,
+            'actual' => $actual,
+            'variance' => $actual === null ? null : round($actual - $expected, 2),
+            'has_opening' => $entries->contains('type', 'opening'),
+        ];
+    }
 }

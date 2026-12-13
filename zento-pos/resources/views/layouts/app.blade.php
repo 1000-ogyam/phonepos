@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Zento') · {{ $businessName ?? 'Zento POS' }}</title>
+    <title>@yield('title', 'ProdeskPOS') · {{ $businessName ?? '1 Baron Phones' }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:500,600,700|inter:400,500,600&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -20,7 +20,7 @@
     @include('partials.sidebar')
     <div class="shell-main min-h-screen">
         @include('partials.topbar')
-        <main id="main" class="px-3 py-4 sm:px-5 lg:px-6">
+        <main id="main">
             @isset($header)
                 <div class="mb-6">{{ $header }}</div>
             @endisset

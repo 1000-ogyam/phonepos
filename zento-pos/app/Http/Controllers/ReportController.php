@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Sale;
@@ -26,29 +27,50 @@ class ReportController extends Controller
     public function sales(Request $request, ProfitService $profit): View
     {
         [$from, $to] = $this->range($request);
+        $categoryId = $this->categoryId($request);
         $summary = $profit->summarize($from, $to, BranchContext::id());
         $sales = Sale::query()
-            ->with(['customer', 'user', 'branch'])
+            ->with(['customer', 'user', 'branch', 'items.product.category'])
             ->forBranch()
             ->whereBetween('sold_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->when($categoryId, fn ($query) => $query->whereHas('items.product', fn ($product) => $product->where('category_id', $categoryId)))
             ->latest('sold_at')
             ->paginate(10)
             ->withQueryString();
 
-        return view('reports.sales', compact('sales', 'summary', 'from', 'to'));
+        return view('reports.sales', [
+            'sales' => $sales,
+            'summary' => $summary,
+            'from' => $from,
+            'to' => $to,
+            'categoryId' => $categoryId,
+            'categories' => Category::query()->orderBy('name')->get(),
+        ]);
     }
 
-    public function inventory(StockService $stock): View
+    public function inventory(Request $request, StockService $stock): View
     {
         $branchId = BranchContext::id();
+        $categoryId = $this->categoryId($request);
         $onHand = $stock->onHandMap($branchId);
-        $products = Product::query()->with(['category', 'brand'])->orderBy('name')->get()->map(function (Product $product) use ($onHand) {
-            $product->on_hand = $onHand[$product->id] ?? 0;
+        $products = Product::query()
+            ->with(['category', 'brand'])
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
+            ->orderBy('name')
+            ->get()
+            ->map(function (Product $product) use ($onHand) {
+                $product->on_hand = $onHand[$product->id] ?? 0;
 
-            return $product;
-        });
+                return $product;
+            });
 
-        return view('reports.inventory', compact('products'));
+        return view('reports.inventory', [
+            'products' => $products,
+            'categoryId' => $categoryId,
+            'categories' => Category::query()->orderBy('name')->get(),
+            'from' => now()->startOfMonth(),
+            'to' => now(),
+        ]);
     }
 
     public function expenses(Request $request): View
@@ -83,9 +105,10 @@ class ReportController extends Controller
         $format = $request->query('format', 'csv');
         $branchId = BranchContext::id();
 
+        $categoryId = $this->categoryId($request);
         [$title, $headers, $rows] = match ($type) {
-            'sales' => $this->salesRows($from, $to),
-            'inventory' => $this->inventoryRows($stock, $branchId),
+            'sales' => $this->salesRows($from, $to, $categoryId),
+            'inventory' => $this->inventoryRows($stock, $branchId, $categoryId),
             'expenses' => $this->expenseRows($from, $to),
             'profit' => $this->profitRows($profit, $from, $to, $branchId),
             default => abort(404),
@@ -112,10 +135,16 @@ class ReportController extends Controller
         return [$from, $to];
     }
 
-    private function salesRows(Carbon $from, Carbon $to): array
+    private function categoryId(Request $request): ?int
+    {
+        return $request->filled('category') ? $request->integer('category') : null;
+    }
+
+    private function salesRows(Carbon $from, Carbon $to, ?int $categoryId = null): array
     {
         $sales = Sale::query()->with(['customer', 'user'])->forBranch()
             ->whereBetween('sold_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+            ->when($categoryId, fn ($query) => $query->whereHas('items.product', fn ($product) => $product->where('category_id', $categoryId)))
             ->orderBy('sold_at')->get();
 
         $rows = $sales->map(fn (Sale $sale) => [
@@ -130,19 +159,25 @@ class ReportController extends Controller
         return ['Sales report', ['Receipt', 'When', 'Customer', 'Staff', 'Method', 'Total'], $rows];
     }
 
-    private function inventoryRows(StockService $stock, ?int $branchId): array
+    private function inventoryRows(StockService $stock, ?int $branchId, ?int $categoryId = null): array
     {
         $onHand = $stock->onHandMap($branchId);
-        $rows = Product::query()->orderBy('name')->get()->map(fn (Product $product) => [
-            $product->name,
-            $product->sku,
-            $product->track_type,
-            $onHand[$product->id] ?? 0,
-            $product->reorder_level,
-            number_format((float) $product->selling_price, 2, '.', ''),
-        ])->all();
+        $rows = Product::query()
+            ->with('category')
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Product $product) => [
+                $product->name,
+                $product->category?->name,
+                $product->sku,
+                $product->track_type,
+                $onHand[$product->id] ?? 0,
+                $product->reorder_level,
+                number_format((float) $product->selling_price, 2, '.', ''),
+            ])->all();
 
-        return ['Inventory report', ['Product', 'SKU', 'Tracking', 'On hand', 'Reorder', 'Price'], $rows];
+        return ['Inventory report', ['Product', 'Category', 'SKU', 'Tracking', 'On hand', 'Reorder', 'Price'], $rows];
     }
 
     private function expenseRows(Carbon $from, Carbon $to): array

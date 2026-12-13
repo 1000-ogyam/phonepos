@@ -18,7 +18,7 @@ class TransferRequest extends FormRequest
             'to_branch_id' => ['required', 'exists:branches,id', 'different:from_branch_id'],
             'notes' => ['nullable', 'string', 'max:500'],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.product_id' => ['required', 'exists:products,id'],
+            'lines.*.product_id' => ['nullable', 'exists:products,id'],
             'lines.*.product_unit_id' => ['nullable', 'exists:product_units,id'],
             'lines.*.quantity' => ['nullable', 'integer', 'min:1'],
         ];

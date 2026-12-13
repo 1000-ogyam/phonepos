@@ -28,9 +28,7 @@ class TransferController extends Controller
             'transfers' => $transfers,
             'branches' => Branch::query()->where('is_active', true)->orderBy('name')->get(),
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
-            'units' => $branchId
-                ? ProductUnit::query()->with('product')->where('branch_id', $branchId)->where('status', 'in_stock')->orderBy('imei')->get()
-                : collect(),
+            'units' => $this->unitsFor($branchId),
             'fromBranchId' => $branchId,
         ]);
     }
@@ -42,9 +40,7 @@ class TransferController extends Controller
         return view('transfers.create', [
             'branches' => Branch::query()->where('is_active', true)->orderBy('name')->get(),
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
-            'units' => $branchId
-                ? ProductUnit::query()->with('product')->where('branch_id', $branchId)->where('status', 'in_stock')->orderBy('imei')->get()
-                : collect(),
+            'units' => $this->unitsFor($branchId),
             'fromBranchId' => $branchId,
         ]);
     }
@@ -56,7 +52,7 @@ class TransferController extends Controller
             ->values()
             ->all();
 
-        $transfer = $transfers->create(
+        $transfer = $transfers->send(
             $request->user(),
             (int) $request->input('from_branch_id'),
             (int) $request->input('to_branch_id'),
@@ -64,7 +60,7 @@ class TransferController extends Controller
             $request->input('notes'),
         );
 
-        return back()->with('success', 'Transfer '.$transfer->reference.' created.');
+        return back()->with('success', 'Stock transfer '.$transfer->reference.' completed. Stock left the source shop and arrived at the destination.');
     }
 
     public function show(Transfer $transfer): View
@@ -91,5 +87,15 @@ class TransferController extends Controller
         $transfers->receive($transfer, request()->user());
 
         return back()->with('success', 'Transfer received. Destination stock has been increased.');
+    }
+
+    private function unitsFor(?int $branchId)
+    {
+        return ProductUnit::query()
+            ->with('product')
+            ->where('status', 'in_stock')
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->orderBy('imei')
+            ->get();
     }
 }

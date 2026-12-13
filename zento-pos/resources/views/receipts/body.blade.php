@@ -7,7 +7,7 @@
     @if (! empty($logo))
         <p style="text-align: center; margin: 0 0 6px;"><img src="{{ $logo }}" alt="" style="height: 36px;"></p>
     @endif
-    <p style="text-align: center; font-size: 15px; font-weight: 700; margin: 0;">{{ setting('business_name', 'Zento POS') }}</p>
+    <p style="text-align: center; font-size: 15px; font-weight: 700; margin: 0;">{{ setting('business_name', '1 Baron Phones') }}</p>
     @if (setting('business_address'))
         <p style="text-align: center; margin: 2px 0 0;">{{ setting('business_address') }}</p>
     @endif

@@ -1,16 +1,16 @@
-<aside class="sidebar no-print fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col bg-[#064e3b] text-emerald-50 lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
-    <div class="flex h-14 items-center gap-3 px-3">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-emerald-600">Z</span>
+<aside class="sidebar no-print fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col text-emerald-50 lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+    <div class="sidebar-brand">
+        <span class="sidebar-mark">P</span>
         <div class="nav-label min-w-0">
             <p class="truncate text-sm font-semibold text-white">{{ $businessName }}</p>
-            <p class="truncate text-[11px] text-emerald-200/70">Phone shop POS</p>
+            <p class="truncate text-[11px] text-emerald-100/70">ProdeskPOS</p>
         </div>
     </div>
-    <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 pb-2" aria-label="Main">
+    <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Main">
         @foreach ($navItems as $item)
             @php $active = request()->routeIs(...explode('|', $item['active'])); @endphp
-            <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @click="sidebarOpen = false" class="nav-link flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm {{ $active ? 'bg-white/15 text-white' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}" @if($active) aria-current="page" @endif>
-                <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0 {{ $active ? 'text-emerald-300' : '' }}" />
+            <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @click="sidebarOpen = false" class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm {{ $active ? 'is-active text-white' : 'text-emerald-100/80' }}" @if($active) aria-current="page" @endif>
+                <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                 <span class="nav-label truncate">{{ $item['label'] }}</span>
             </a>
         @endforeach

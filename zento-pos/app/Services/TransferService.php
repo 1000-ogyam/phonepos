@@ -89,6 +89,16 @@ class TransferService
         });
     }
 
+    public function send(User $user, int $fromBranchId, int $toBranchId, array $lines, ?string $notes = null): Transfer
+    {
+        return DB::transaction(function () use ($user, $fromBranchId, $toBranchId, $lines, $notes) {
+            $transfer = $this->create($user, $fromBranchId, $toBranchId, $lines, $notes);
+            $this->dispatch($transfer, $user);
+
+            return $this->receive($transfer, $user, true);
+        });
+    }
+
     public function dispatch(Transfer $transfer, User $user): Transfer
     {
         return DB::transaction(function () use ($transfer, $user) {
@@ -128,9 +138,9 @@ class TransferService
         });
     }
 
-    public function receive(Transfer $transfer, User $user): Transfer
+    public function receive(Transfer $transfer, User $user, bool $force = false): Transfer
     {
-        return DB::transaction(function () use ($transfer, $user) {
+        return DB::transaction(function () use ($transfer, $user, $force) {
             $transfer = Transfer::query()->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
 
             if ($transfer->status !== 'in_transit') {
@@ -139,7 +149,7 @@ class TransferService
 
             $branchId = \App\Support\BranchContext::id();
 
-            if ($branchId && (int) $branchId !== (int) $transfer->to_branch_id && ! $user->isOwner()) {
+            if (! $force && $branchId && (int) $branchId !== (int) $transfer->to_branch_id && ! $user->isOwner()) {
                 throw ValidationException::withMessages(['status' => 'Switch to the destination branch to receive this transfer.']);
             }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AdjustmentRequest;
 use App\Http\Requests\StockInRequest;
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Purchase;
@@ -27,15 +28,19 @@ class InventoryController extends Controller
         $branchId = BranchContext::id();
         $filter = $request->query('filter');
         $search = trim((string) $request->query('q', ''));
+        $categoryId = $request->filled('category') ? $request->integer('category') : null;
         $branches = $branchId
             ? Branch::query()->whereKey($branchId)->get()
             : Branch::query()->where('is_active', true)->orderBy('name')->get();
 
         $products = Product::query()
             ->with(['category', 'brand'])
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
-                    $inner->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%");
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhereHas('category', fn ($category) => $category->where('name', 'like', "%{$search}%"));
                 });
             })
             ->orderBy('name')
@@ -47,25 +52,38 @@ class InventoryController extends Controller
             ->get()
             ->keyBy(fn ($row) => $row->product_id.'-'.$row->branch_id);
 
+        $sold = StockMovement::query()
+            ->selectRaw('product_id, branch_id, SUM(-quantity) as qty')
+            ->whereIn('type', ['sale', 'return'])
+            ->groupBy('product_id', 'branch_id')
+            ->get()
+            ->keyBy(fn ($row) => $row->product_id.'-'.$row->branch_id);
+
         $rows = collect();
 
         foreach ($products as $product) {
             foreach ($branches as $branch) {
-                $qty = (int) ($quantities[$product->id.'-'.$branch->id]->qty ?? 0);
-                $low = $qty <= $product->reorder_level;
-
-                if ($filter === 'low' && ! $low) {
-                    continue;
-                }
+                $key = $product->id.'-'.$branch->id;
+                $qty = (int) ($quantities[$key]->qty ?? 0);
+                $soldQty = max(0, (int) ($sold[$key]->qty ?? 0));
 
                 $rows->push((object) [
                     'product' => $product,
                     'branch' => $branch,
                     'qty' => $qty,
-                    'low' => $low,
+                    'sold' => $soldQty,
+                    'low' => $qty > 0 && $qty <= (int) $product->reorder_level,
+                    'out' => $qty <= 0,
                 ]);
             }
         }
+
+        $stats = $rows;
+        $rows = match ($filter) {
+            'low' => $rows->where('low', true)->values(),
+            'out' => $rows->where('out', true)->values(),
+            default => $rows,
+        };
 
         $page = (int) $request->query('page', 1);
         $perPage = 10;
@@ -75,19 +93,25 @@ class InventoryController extends Controller
             'query' => $request->query(),
         ]);
 
-        $onHand = $rows->where('qty', '>', 0);
+        $onHand = $stats->where('qty', '>', 0);
 
         return view('inventory.index', [
             'levels' => $levels,
             'filter' => $filter,
             'search' => $search,
+            'categoryId' => $categoryId,
+            'categories' => Category::query()->orderBy('name')->get(),
             'catalog' => Product::query()->where('is_active', true)->orderBy('name')->get(),
             'quantityProducts' => Product::query()->where('is_active', true)->where('track_type', 'quantity')->orderBy('name')->get(),
             'suppliers' => Supplier::query()->orderBy('name')->get(),
             'needsBranch' => $branchId === null,
             'unitsOnHand' => (int) $onHand->sum('qty'),
+            'soldUnits' => (int) $stats->sum('sold'),
+            'totalUnits' => (int) $onHand->sum('qty') + (int) $stats->sum('sold'),
             'stockValue' => $onHand->sum(fn ($row) => $row->qty * (float) $row->product->cost_price),
-            'lowCount' => $rows->where('low', true)->count(),
+            'retailValue' => $onHand->sum(fn ($row) => $row->qty * (float) $row->product->selling_price),
+            'lowCount' => $stats->where('low', true)->count(),
+            'outCount' => $stats->where('out', true)->count(),
         ]);
     }
 

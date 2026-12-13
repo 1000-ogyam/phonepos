@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Sales report')
 @section('content')
-    <x-page-header title="Sales report" subtitle="{{ money($summary['revenue']) }} across {{ $summary['sales_count'] }} sales." />
+    <x-page-header title="Sales report" subtitle="{{ $categoryId ? 'Sales that include '.($categories->firstWhere('id', $categoryId)?->name ?? 'this category').'.' : money($summary['revenue']).' across '.$summary['sales_count'].' sales.' }}" />
     @include('reports.partials.range', ['export' => 'sales'])
     <x-card class="overflow-x-auto p-0">
         <table class="min-w-full text-sm">

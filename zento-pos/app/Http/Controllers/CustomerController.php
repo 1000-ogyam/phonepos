@@ -17,14 +17,25 @@ class CustomerController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
+        $digits = normalize_imei($search);
         $customers = Customer::query()
             ->with('branch')
             ->forBranch()
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($inner) use ($search) {
+            ->when($search !== '', function ($query) use ($search, $digits) {
+                $query->where(function ($inner) use ($search, $digits) {
                     $inner->where('name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('address', 'like', "%{$search}%")
+                        ->orWhereHas('sales', function ($sale) use ($search, $digits) {
+                            $sale->where('receipt_no', 'like', "%{$search}%")
+                                ->orWhereHas('items', function ($item) use ($search, $digits) {
+                                    $item->where('description', 'like', "%{$search}%");
+                                    if ($digits !== '') {
+                                        $item->orWhere('imei', 'like', "%{$digits}%");
+                                    }
+                                });
+                        });
                 });
             })
             ->orderBy('name')

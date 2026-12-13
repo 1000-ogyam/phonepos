@@ -15,33 +15,60 @@ class WeeklyReportController extends Controller
 {
     public function index(Request $request, ProfitService $profit): View
     {
-        $start = $request->query('week')
-            ? Carbon::parse($request->query('week'))->startOfWeek(Carbon::MONDAY)
-            : now()->startOfWeek(Carbon::MONDAY);
-        $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
-        $branchId = BranchContext::id();
-        $summary = $profit->summarize($start, $end, $branchId);
-        $products = $this->namedProducts($profit->topProducts($start, $end, $branchId));
-        $staff = $this->namedStaff($profit->topStaff($start, $end, $branchId));
+        $report = $this->report($request, $profit);
 
-        return view('weekly.index', compact('start', 'end', 'summary', 'products', 'staff'));
+        return view('weekly.index', $report);
     }
 
     public function pdf(Request $request, ProfitService $profit)
+    {
+        $report = $this->report($request, $profit);
+
+        return Pdf::loadView('weekly.pdf', $report)
+            ->setPaper('a4')
+            ->download('weekly-'.$report['start']->format('Y-m-d').'.pdf');
+    }
+
+    private function report(Request $request, ProfitService $profit): array
     {
         $start = $request->query('week')
             ? Carbon::parse($request->query('week'))->startOfWeek(Carbon::MONDAY)
             : now()->startOfWeek(Carbon::MONDAY);
         $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
-        $branchId = BranchContext::id();
+        $days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        $day = in_array($request->query('day'), $days, true) ? $request->query('day') : null;
+        $rangeStart = $start->copy();
+        $rangeEnd = $end->copy();
 
-        return Pdf::loadView('weekly.pdf', [
+        if ($day) {
+            $rangeStart = $start->copy()->addDays(array_search($day, $days, true))->startOfDay();
+            $rangeEnd = $rangeStart->copy()->endOfDay();
+        }
+
+        $search = trim((string) $request->query('q', ''));
+        $branchId = BranchContext::id();
+        $products = $this->namedProducts($profit->topProducts($rangeStart, $rangeEnd, $branchId, 50));
+        $staff = $this->namedStaff($profit->topStaff($rangeStart, $rangeEnd, $branchId, 50));
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $products = $products->filter(fn ($row) => str_contains(mb_strtolower($row['name']), $needle))->values();
+            $staff = $staff->filter(fn ($row) => str_contains(mb_strtolower($row['name']), $needle))->values();
+        } else {
+            $products = $products->take(8)->values();
+            $staff = $staff->take(8)->values();
+        }
+
+        return [
             'start' => $start,
             'end' => $end,
-            'summary' => $profit->summarize($start, $end, $branchId),
-            'products' => $this->namedProducts($profit->topProducts($start, $end, $branchId)),
-            'staff' => $this->namedStaff($profit->topStaff($start, $end, $branchId)),
-        ])->setPaper('a4')->download('weekly-'.$start->format('Y-m-d').'.pdf');
+            'day' => $day,
+            'search' => $search,
+            'rangeStart' => $rangeStart,
+            'summary' => $profit->summarize($rangeStart, $rangeEnd, $branchId),
+            'products' => $products,
+            'staff' => $staff,
+        ];
     }
 
     private function namedProducts($rows)
@@ -57,12 +84,21 @@ class WeeklyReportController extends Controller
 
     private function namedStaff($rows)
     {
-        $names = User::query()->whereIn('id', $rows->pluck('user_id'))->pluck('name', 'id');
+        $users = User::query()->with('role')->whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
 
-        return $rows->map(fn ($row) => [
-            'name' => $names[$row->user_id] ?? 'Staff',
-            'sales' => (int) $row->sales_count,
-            'revenue' => (float) $row->revenue,
-        ]);
+        return $rows->map(function ($row) use ($users) {
+            $user = $users[$row->user_id] ?? null;
+            $name = $user?->name ?? 'Staff';
+
+            if ($user?->role) {
+                $name .= ' ('.$user->role->name.')';
+            }
+
+            return [
+                'name' => $name,
+                'sales' => (int) $row->sales_count,
+                'revenue' => (float) $row->revenue,
+            ];
+        });
     }
 }

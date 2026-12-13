@@ -3,10 +3,11 @@
 @section('content')
     <x-page-header title="Activity" subtitle="Who changed a sale, a price, stock, or signed in." />
     <form method="GET" data-live class="mb-4 flex flex-wrap gap-2">
+        <input name="q" value="{{ $search }}" placeholder="Search activity, staff, or action" class="rounded-lg border-slate-300 text-sm">
         <select name="user" class="rounded-lg border-slate-300 text-sm">
             <option value="">All staff</option>
             @foreach ($users as $user)
-                <option value="{{ $user->id }}" @selected(($filters['user'] ?? '') == $user->id)>{{ $user->name }}</option>
+                <option value="{{ $user->id }}" @selected(($filters['user'] ?? '') == $user->id)>{{ $user->name }}@if ($user->role) ({{ $user->role->name }})@endif</option>
             @endforeach
         </select>
         <select name="branch" class="rounded-lg border-slate-300 text-sm">
@@ -24,7 +25,7 @@
             @forelse ($logs as $log)
                 <li class="py-3">
                     <p class="text-sm text-slate-800">{{ $log->description }}</p>
-                    <p class="text-xs text-slate-500">{{ $log->user?->name ?? 'System' }} · {{ $log->branch?->name ?? 'All' }} · {{ local_dt($log->created_at) }} · {{ $log->action }}</p>
+                    <p class="text-xs text-slate-500">{{ $log->user?->name ?? 'System' }}@if ($log->user?->role) ({{ $log->user->role->name }})@endif · {{ $log->branch?->name ?? 'All' }} · {{ local_dt($log->created_at) }} · {{ $log->action }}</p>
                 </li>
             @empty
                 <li class="py-6 text-sm text-slate-500">No activity for this filter.</li>

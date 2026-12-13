@@ -84,10 +84,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         app(SettingsRepository::class)->setMany([
-            'business_name' => 'Zento Phones',
+            'business_name' => '1 Baron Phones',
             'business_address' => 'Oxford Street, Osu, Accra',
             'business_phone' => '0302000111',
-            'receipt_footer' => 'Thank you for shopping at Zento. Phones carry their IMEI on this receipt.',
+            'receipt_footer' => 'Thank you for shopping at 1 Baron Phones. Phones carry their IMEI on this receipt.',
             'currency_code' => 'GHS',
             'currency_symbol' => 'GH₵',
             'tax_enabled' => '0',

@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Transfers')
+@section('title', 'Stock transfer')
 @section('content')
-    <x-page-header title="Transfers" subtitle="Pending does not move stock. In transit leaves the source. Received arrives at the destination.">
-        <x-dialog title="New transfer" name="transfer-create" :show="old('_modal') === 'transfer-create'" size="max-w-3xl">
+    <x-page-header title="Stock transfer" subtitle="Send one or more products. Stock leaves the source shop and arrives at the destination in the same step.">
+        <x-dialog title="Stock transfer" name="transfer-create" :show="old('_modal') === 'transfer-create'" size="max-w-3xl">
             <x-slot:trigger>
                 <button type="button" class="btn-primary" @click="open = true">New transfer</button>
             </x-slot:trigger>
