@@ -8,7 +8,7 @@
         @if ($canManage)
             <x-dialog title="Edit {{ $dealer->name }}" name="dealer-{{ $dealer->id }}" :show="old('_modal') === 'dealer-'.$dealer->id">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300" @click="open = true">Edit</button>
+                    <button type="button" class="btn-secondary" @click="open = true">Edit</button>
                 </x-slot:trigger>
                 @include('dealers.partials.fields', [
                     'modal' => 'dealer-'.$dealer->id,
@@ -40,7 +40,7 @@
                     <p class="text-sm text-slate-500">No in-stock phones at this dealer's branch.</p>
                 @endforelse
                 <input name="notes" placeholder="Note" class="w-full rounded-lg border-slate-300 text-sm">
-                <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm text-white">Supply selected</button>
+                <button class="btn-primary">Supply selected</button>
             </form>
         </x-card>
         <x-card class="mb-4">
@@ -50,7 +50,7 @@
                 <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="rounded-lg border-slate-300 text-sm">
                 <select name="method" class="rounded-lg border-slate-300 text-sm"><option value="cash">Cash</option><option value="momo">Momo</option><option value="card">Card</option></select>
                 <input name="note" placeholder="Note" class="rounded-lg border-slate-300 text-sm">
-                <button class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-[#0B1F33]">Record payment</button>
+                <button class="btn-primary">Record payment</button>
             </form>
         </x-card>
     @endif
@@ -64,7 +64,7 @@
                         <span class="flex items-center gap-2">
                             <x-badge :tone="status_tone($item->status)">{{ status_label($item->status) }}</x-badge>
                             @if ($canManage && $item->status === 'with_dealer')
-                                <form method="POST" action="{{ route('dealers.items.return', [$dealer, $item]) }}" data-confirm="Return this phone to shop stock?">@csrf<button class="text-sky-700">Return</button></form>
+                                <form method="POST" action="{{ route('dealers.items.return', [$dealer, $item]) }}" data-confirm="Return this phone to shop stock?">@csrf<button class="text-emerald-700">Return</button></form>
                             @endif
                         </span>
                     </li>

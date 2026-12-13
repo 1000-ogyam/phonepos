@@ -5,7 +5,7 @@
         @if (auth()->user()->hasPermission('products.manage'))
             <x-dialog title="Add product" name="product-create" :show="old('_modal') === 'product-create'" size="max-w-3xl">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Add product</button>
+                    <button type="button" class="btn-primary" @click="open = true">Add product</button>
                 </x-slot:trigger>
                 @include('products.partials.fields', [
                     'product' => new \App\Models\Product(['track_type' => 'quantity', 'is_active' => true, 'reorder_level' => 2]),
@@ -44,9 +44,9 @@
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
                             @if (auth()->user()->hasPermission('products.manage'))
-                                <button type="button" class="text-sky-700" @click="$dispatch('dialog-open', 'product-{{ $product->id }}')">Edit</button>
+                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'product-{{ $product->id }}')">Edit</button>
                             @endif
-                            <a class="text-sky-700" href="{{ route('products.show', $product) }}">Open</a>
+                            <a class="text-emerald-700" href="{{ route('products.show', $product) }}">Open</a>
                         </td>
                     </tr>
                 @empty

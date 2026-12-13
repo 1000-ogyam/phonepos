@@ -5,7 +5,7 @@
         @if (auth()->user()->hasPermission('products.manage'))
             <x-dialog title="Edit {{ $product->name }}" name="product-{{ $product->id }}" :show="old('_modal') === 'product-'.$product->id" size="max-w-3xl">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300" @click="open = true">Edit</button>
+                    <button type="button" class="btn-secondary" @click="open = true">Edit</button>
                 </x-slot:trigger>
                 @include('products.partials.fields', [
                     'modal' => 'product-'.$product->id,
@@ -14,7 +14,7 @@
             </x-dialog>
             <form method="POST" action="{{ route('products.destroy', $product) }}" data-confirm="Delete this product?">
                 @csrf @method('DELETE')
-                <button class="rounded-lg px-4 py-2 text-sm text-rose-700 ring-1 ring-rose-200">Delete</button>
+                <button class="btn-danger">Delete</button>
             </form>
         @endif
     </x-page-header>

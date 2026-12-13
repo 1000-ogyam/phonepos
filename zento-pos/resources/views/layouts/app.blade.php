@@ -14,7 +14,7 @@
         }
     </script>
 </head>
-<body class="h-full bg-slate-50 text-slate-800 antialiased @yield('body-class')" style="font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif" x-data="{ sidebarOpen: false, collapsed: document.documentElement.classList.contains('sidebar-collapsed'), toggleSidebar() { if (window.matchMedia('(max-width: 1023px)').matches) { this.sidebarOpen = !this.sidebarOpen; return; } this.collapsed = !this.collapsed; document.documentElement.classList.toggle('sidebar-collapsed', this.collapsed); localStorage.setItem('zento.sidebar', this.collapsed ? 'true' : 'false'); } }" @keydown.escape.window="sidebarOpen = false">
+<body class="h-full bg-[#f3f6f4] text-slate-800 antialiased @yield('body-class')" style="font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif" x-data="{ sidebarOpen: false, collapsed: document.documentElement.classList.contains('sidebar-collapsed'), toggleSidebar() { if (window.matchMedia('(max-width: 1023px)').matches) { this.sidebarOpen = !this.sidebarOpen; return; } this.collapsed = !this.collapsed; document.documentElement.classList.toggle('sidebar-collapsed', this.collapsed); localStorage.setItem('zento.sidebar', this.collapsed ? 'true' : 'false'); } }" @keydown.escape.window="sidebarOpen = false">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
     <div class="fixed inset-0 z-30 bg-[#064e3b]/50 lg:hidden" x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"></div>
     @include('partials.sidebar')

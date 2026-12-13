@@ -2,8 +2,8 @@
 @section('title', $purchase->reference)
 @section('content')
     <x-page-header :title="$purchase->reference" :subtitle="trim(($purchase->supplier?->name ?? 'No supplier').' · '.($purchase->branch?->name ?? '').' · '.$purchase->purchased_on?->format('d M Y'))">
-        <a href="{{ route('inventory.purchases') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">All receipts</a>
-        <a href="{{ route('inventory.movements') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Movements</a>
+        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">All receipts</a>
+        <a href="{{ route('inventory.movements') }}" class="btn-secondary">Movements</a>
     </x-page-header>
     <div class="mb-4 grid gap-3 sm:grid-cols-3">
         <x-card>

@@ -5,20 +5,20 @@
         @if (auth()->user()->hasPermission('inventory.manage'))
             <x-dialog title="Stock in" name="stock-in" :show="old('_modal') === 'stock-in'" size="max-w-3xl">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Stock in</button>
+                    <button type="button" class="btn-primary" @click="open = true">Stock in</button>
                 </x-slot:trigger>
                 @include('inventory.partials.stock-in', ['inDialog' => true])
             </x-dialog>
             <x-dialog title="Adjust quantity" name="adjust" :show="old('_modal') === 'adjust'">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300" @click="open = true">Adjust</button>
+                    <button type="button" class="btn-secondary" @click="open = true">Adjust</button>
                 </x-slot:trigger>
                 @include('inventory.partials.adjust', ['inDialog' => true])
             </x-dialog>
         @endif
-        <a href="{{ route('inventory.movements') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Movements</a>
-        <a href="{{ route('inventory.purchases') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Receipts</a>
-        <a href="{{ route('inventory.units') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">IMEI units</a>
+        <a href="{{ route('inventory.movements') }}" class="btn-secondary">Movements</a>
+        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">Receipts</a>
+        <a href="{{ route('inventory.units') }}" class="btn-secondary">IMEI units</a>
     </x-page-header>
     <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <x-card>
@@ -42,7 +42,7 @@
             <option value="">All levels</option>
             <option value="low" @selected($filter === 'low')>Low stock</option>
         </select>
-        <button class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300">Filter</button>
+        <button class="btn-secondary">Filter</button>
     </form>
     <x-card class="overflow-x-auto p-0">
         <table class="min-w-full text-sm">

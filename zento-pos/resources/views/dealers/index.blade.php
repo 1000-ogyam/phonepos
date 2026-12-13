@@ -5,7 +5,7 @@
         @if (auth()->user()->hasPermission('dealers.manage'))
             <x-dialog title="Add dealer" name="dealer-create" :show="old('_modal') === 'dealer-create'">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Add dealer</button>
+                    <button type="button" class="btn-primary" @click="open = true">Add dealer</button>
                 </x-slot:trigger>
                 @include('dealers.partials.fields', [
                     'dealer' => new \App\Models\Dealer(['is_active' => true, 'branch_id' => \App\Support\BranchContext::id()]),
@@ -39,9 +39,9 @@
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
                             @if (auth()->user()->hasPermission('dealers.manage'))
-                                <button type="button" class="text-sky-700" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
+                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
                             @endif
-                            <a class="text-sky-700" href="{{ route('dealers.show', $dealer) }}">Open</a>
+                            <a class="text-emerald-700" href="{{ route('dealers.show', $dealer) }}">Open</a>
                         </td>
                     </tr>
                 @empty

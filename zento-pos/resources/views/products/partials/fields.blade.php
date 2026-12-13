@@ -63,8 +63,8 @@
     </label>
     <div class="sm:col-span-2 flex justify-end gap-2">
         @if (!empty($inDialog))
-            <button type="button" class="rounded-lg px-4 py-2 text-sm text-slate-600 ring-1 ring-slate-300" @click="open = false">Cancel</button>
+            <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
         @endif
-        <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white">Save product</button>
+        <button class="btn-primary">Save product</button>
     </div>
 </form>

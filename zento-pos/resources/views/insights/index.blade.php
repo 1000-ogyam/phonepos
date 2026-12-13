@@ -13,7 +13,7 @@
                     <x-badge :tone="$insight->tone">{{ ucfirst($insight->tone) }}</x-badge>
                 </div>
                 @if ($insight->url)
-                    <a href="{{ $insight->url }}" class="mt-3 inline-block text-sm text-sky-700">Open</a>
+                    <a href="{{ $insight->url }}" class="mt-3 inline-block text-sm text-emerald-700">Open</a>
                 @endif
             </x-card>
         @endforeach

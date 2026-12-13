@@ -36,12 +36,12 @@
                 <textarea class="rounded-lg border-slate-300 text-sm" rows="2" :name="'lines['+index+'][imeis]'" x-model="line.imeis" placeholder="IMEIs, one per line"></textarea>
             </div>
         </template>
-        <button type="button" class="text-sm text-sky-700" @click="lines.push({ product_id: '', quantity: 1, unit_cost: '', imeis: '' })">Add line</button>
+        <button type="button" class="text-sm text-emerald-700" @click="lines.push({ product_id: '', quantity: 1, unit_cost: '', imeis: '' })">Add line</button>
         <div class="flex justify-end gap-2">
             @if (!empty($inDialog))
-                <button type="button" class="rounded-lg px-4 py-2 text-sm text-slate-600 ring-1 ring-slate-300" @click="$dispatch('dialog-close', 'stock-in')">Cancel</button>
+                <button type="button" class="btn-secondary" @click="$dispatch('dialog-close', 'stock-in')">Cancel</button>
             @endif
-            <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white">Receive stock</button>
+            <button class="btn-primary">Receive stock</button>
         </div>
     </form>
 @endif

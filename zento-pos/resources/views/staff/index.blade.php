@@ -5,7 +5,7 @@
         @if (auth()->user()->hasPermission('staff.manage'))
             <x-dialog title="Add staff" name="staff-create" :show="old('_modal') === 'staff-create'">
                 <x-slot:trigger>
-                    <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Add staff</button>
+                    <button type="button" class="btn-primary" @click="open = true">Add staff</button>
                 </x-slot:trigger>
                 @include('staff.partials.fields', [
                     'member' => new \App\Models\User(['is_active' => true]),
@@ -36,7 +36,7 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             @if (auth()->user()->hasPermission('staff.manage'))
-                                <button type="button" class="text-sky-700" @click="$dispatch('dialog-open', 'staff-{{ $member->id }}')">Edit</button>
+                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'staff-{{ $member->id }}')">Edit</button>
                                 <form method="POST" action="{{ route('staff.toggle', $member) }}" class="inline">@csrf @method('PATCH')
                                     <button class="text-slate-600">{{ $member->is_active ? 'Deactivate' : 'Activate' }}</button>
                                 </form>

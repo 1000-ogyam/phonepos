@@ -4,7 +4,7 @@
     <x-page-header :title="$customer->name" :subtitle="$customer->phone">
         <x-dialog title="Edit {{ $customer->name }}" name="customer-{{ $customer->id }}" :show="old('_modal') === 'customer-'.$customer->id">
             <x-slot:trigger>
-                <button type="button" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300" @click="open = true">Edit</button>
+                <button type="button" class="btn-secondary" @click="open = true">Edit</button>
             </x-slot:trigger>
             @include('customers.partials.fields', [
                 'modal' => 'customer-'.$customer->id,
@@ -24,7 +24,7 @@
                     <option value="cash">Cash</option><option value="momo">Momo</option><option value="card">Card</option>
                 </select>
                 <x-field label="Reference" name="reference" />
-                <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm text-white">Receive payment</button>
+                <button class="btn-primary">Receive payment</button>
             </form>
         </x-card>
         <x-card class="lg:col-span-2">
@@ -32,7 +32,7 @@
             <ul class="mt-3 divide-y text-sm">
                 @forelse ($customer->sales as $sale)
                     <li class="flex justify-between py-2">
-                        <a class="text-sky-700" href="{{ route('sales.show', $sale) }}">{{ $sale->receipt_no }}</a>
+                        <a class="text-emerald-700" href="{{ route('sales.show', $sale) }}">{{ $sale->receipt_no }}</a>
                         <span>{{ money($sale->total) }} · {{ local_dt($sale->sold_at, 'd M Y') }}</span>
                     </li>
                 @empty

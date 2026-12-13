@@ -4,7 +4,7 @@
     <x-page-header title="Customers" subtitle="Balances come from sales minus payments.">
         <x-dialog title="Add customer" name="customer-create" :show="old('_modal') === 'customer-create'">
             <x-slot:trigger>
-                <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Add customer</button>
+                <button type="button" class="btn-primary" @click="open = true">Add customer</button>
             </x-slot:trigger>
             @if ($needsBranch)
                 <p class="text-sm text-slate-600">Select a branch in the top bar first. Customers are stored against that shop.</p>
@@ -30,8 +30,8 @@
                         <td class="px-4 py-3">{{ $customer->phone }}</td>
                         <td class="px-4 py-3">{{ $customer->branch?->name }}</td>
                         <td class="px-4 py-3 text-right space-x-3">
-                            <button type="button" class="text-sky-700" @click="$dispatch('dialog-open', 'customer-{{ $customer->id }}')">Edit</button>
-                            <a class="text-sky-700" href="{{ route('customers.show', $customer) }}">Open</a>
+                            <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'customer-{{ $customer->id }}')">Edit</button>
+                            <a class="text-emerald-700" href="{{ route('customers.show', $customer) }}">Open</a>
                         </td>
                     </tr>
                 @empty

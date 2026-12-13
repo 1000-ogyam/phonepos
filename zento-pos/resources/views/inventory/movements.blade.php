@@ -2,8 +2,8 @@
 @section('title', 'Stock movements')
 @section('content')
     <x-page-header title="Stock movements" subtitle="Every receipt, sale, adjustment, transfer, and dealer movement that changed stock.">
-        <a href="{{ route('inventory.index') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Stock levels</a>
-        <a href="{{ route('inventory.purchases') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Stock in receipts</a>
+        <a href="{{ route('inventory.index') }}" class="btn-secondary">Stock levels</a>
+        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">Stock in receipts</a>
     </x-page-header>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3">

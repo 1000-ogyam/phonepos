@@ -17,7 +17,7 @@
         </select>
         <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="rounded-lg border-slate-300 text-sm">
         <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="rounded-lg border-slate-300 text-sm">
-        <button class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300">Filter</button>
+        <button class="btn-secondary">Filter</button>
     </form>
     <x-card>
         <ul class="divide-y">

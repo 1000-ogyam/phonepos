@@ -2,7 +2,7 @@
 @section('title', 'Settings')
 @section('content')
     <x-page-header title="Settings" subtitle="Business profile, tax, receipts, and branches.">
-        <a href="{{ route('settings.backup') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Download backup</a>
+        <a href="{{ route('settings.backup') }}" class="btn-secondary">Download backup</a>
     </x-page-header>
     <div class="grid gap-4 lg:grid-cols-2">
         <x-card>
@@ -39,7 +39,7 @@
                     <label class="text-sm font-medium">Logo</label>
                     <input type="file" name="logo" accept="image/*" class="mt-1 block w-full text-sm">
                 </div>
-                <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm text-white">Save settings</button>
+                <button class="btn-primary">Save settings</button>
             </form>
         </x-card>
         <x-card>
@@ -54,7 +54,7 @@
                             <input name="address" value="{{ $branch->address }}" class="rounded-lg border-slate-300 text-sm" placeholder="Address">
                             <input name="phone" value="{{ $branch->phone }}" class="rounded-lg border-slate-300 text-sm" placeholder="Phone">
                             <label class="flex items-center gap-2"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($branch->is_active)> Active</label>
-                            <button class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300">Update</button>
+                            <button class="btn-secondary">Update</button>
                         </form>
                     </li>
                 @endforeach
@@ -66,7 +66,7 @@
                 <input name="address" placeholder="Address" class="rounded-lg border-slate-300 text-sm">
                 <input name="phone" placeholder="Phone" class="rounded-lg border-slate-300 text-sm">
                 <input type="hidden" name="is_active" value="1">
-                <button class="rounded-lg bg-[#0B1F33] px-3 py-2 text-sm text-white">Add branch</button>
+                <button class="btn-primary">Add branch</button>
             </form>
         </x-card>
     </div>

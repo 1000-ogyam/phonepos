@@ -2,10 +2,10 @@
 @section('title', 'Weekly report')
 @section('content')
     <x-page-header title="Week of {{ $start->format('d M') }}" subtitle="{{ $start->format('d M Y') }} – {{ $end->format('d M Y') }}">
-        <a class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300" href="{{ route('weekly.index', ['week' => $start->copy()->subWeek()->toDateString()]) }}">Previous</a>
-        <a class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300" href="{{ route('weekly.index', ['week' => $start->copy()->addWeek()->toDateString()]) }}">Next</a>
-        <button type="button" class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300" onclick="window.print()">Print</button>
-        <a class="rounded-lg bg-[#0B1F33] px-3 py-2 text-sm text-white" href="{{ route('weekly.pdf', ['week' => $start->toDateString()]) }}">PDF</a>
+        <a class="btn-secondary" href="{{ route('weekly.index', ['week' => $start->copy()->subWeek()->toDateString()]) }}">Previous</a>
+        <a class="btn-secondary" href="{{ route('weekly.index', ['week' => $start->copy()->addWeek()->toDateString()]) }}">Next</a>
+        <button type="button" class="btn-secondary" onclick="window.print()">Print</button>
+        <a class="btn-primary" href="{{ route('weekly.pdf', ['week' => $start->toDateString()]) }}">PDF</a>
     </x-page-header>
     <div class="grid gap-4 sm:grid-cols-4">
         <x-card><p class="text-sm text-slate-500">Sales</p><p class="text-xl font-semibold">{{ money($summary['revenue']) }}</p></x-card>

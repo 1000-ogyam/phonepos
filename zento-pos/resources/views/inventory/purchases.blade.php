@@ -2,8 +2,8 @@
 @section('title', 'Stock in receipts')
 @section('content')
     <x-page-header title="Stock in receipts" subtitle="Deliveries recorded from Stock in, with supplier and cost.">
-        <a href="{{ route('inventory.movements') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Movements</a>
-        <a href="{{ route('inventory.index') }}" class="rounded-lg bg-white px-4 py-2 text-sm ring-1 ring-slate-300">Stock levels</a>
+        <a href="{{ route('inventory.movements') }}" class="btn-secondary">Movements</a>
+        <a href="{{ route('inventory.index') }}" class="btn-secondary">Stock levels</a>
     </x-page-header>
     <form method="GET" data-live class="mb-4">
         <input name="q" value="{{ $search }}" placeholder="Receipt or supplier" class="rounded-lg border-slate-300 text-sm">

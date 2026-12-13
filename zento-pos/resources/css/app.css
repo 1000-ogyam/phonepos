@@ -36,6 +36,71 @@ main table :is(th, td) {
     padding-bottom: 0.45rem !important;
 }
 
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    padding: 0 0.9rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.btn-primary {
+    background: #059669;
+    color: #fff;
+    box-shadow: 0 1px 1px rgb(6 78 59 / 0.18);
+}
+
+.btn-primary:hover { background: #047857; }
+
+.btn-secondary {
+    background: #fff;
+    color: #334155;
+    font-weight: 500;
+    box-shadow: 0 0 0 1px #e2e8f0;
+}
+
+.btn-secondary:hover { background: #f8fafc; }
+
+.btn-danger {
+    background: #fff;
+    color: #be123c;
+    box-shadow: 0 0 0 1px #fecdd3;
+}
+
+.btn-danger:hover { background: #fff1f2; }
+
+body:not(.pos-terminal) main thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+body:not(.pos-terminal) main tbody tr:hover { background: #f8fafc; }
+
+body:not(.pos-terminal) main :is(a, button).text-emerald-700 { font-weight: 600; }
+
+body:not(.pos-terminal) main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) {
+    border-color: #e2e8f0;
+    border-radius: 0.5rem;
+    min-height: 2.25rem;
+    box-shadow: 0 1px 1px rgb(15 23 42 / 0.04);
+}
+
+body:not(.pos-terminal) main :is(input, select, textarea):focus {
+    border-color: #059669 !important;
+    --tw-ring-color: rgb(5 150 105 / 0.35) !important;
+}
+
 body.pos-terminal .sidebar,
 body.pos-terminal .app-topbar,
 body.pos-terminal .app-footer { display: none !important; }

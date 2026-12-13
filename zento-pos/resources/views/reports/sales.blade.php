@@ -11,7 +11,7 @@
             <tbody>
                 @foreach ($sales as $sale)
                     <tr class="border-t">
-                        <td class="px-4 py-3"><a class="text-sky-700" href="{{ route('sales.show', $sale) }}">{{ $sale->receipt_no }}</a></td>
+                        <td class="px-4 py-3"><a class="text-emerald-700" href="{{ route('sales.show', $sale) }}">{{ $sale->receipt_no }}</a></td>
                         <td class="px-4 py-3">{{ local_dt($sale->sold_at) }}</td>
                         <td class="px-4 py-3">{{ $sale->customer?->name ?? 'Walk-in' }}</td>
                         <td class="px-4 py-3">{{ ucfirst($sale->payment_method) }}</td>

@@ -33,7 +33,7 @@
                         </select>
                         <input name="amount" type="number" min="0" step="0.01" required placeholder="Amount" class="rounded-lg border-slate-300 text-sm">
                         <input name="note" placeholder="Note" class="rounded-lg border-slate-300 text-sm">
-                        <button class="rounded-lg bg-[#0B1F33] px-3 py-2 text-sm text-white">Save entry</button>
+                        <button class="btn-primary">Save entry</button>
                     </form>
                 </x-card>
             @endforeach

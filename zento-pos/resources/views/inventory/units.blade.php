@@ -10,7 +10,7 @@
                 <option value="{{ $key }}" @selected($status === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <button class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300">Search</button>
+        <button class="btn-secondary">Search</button>
     </form>
     <x-card class="overflow-x-auto p-0">
         <table class="min-w-full text-sm">
@@ -26,10 +26,10 @@
                         <td class="px-4 py-3"><x-badge :tone="status_tone($unit->status)">{{ status_label($unit->status) }}</x-badge></td>
                         <td class="px-4 py-3 text-right">
                             @if (auth()->user()->hasPermission('inventory.manage') && $unit->status === 'sold')
-                                <form method="POST" action="{{ route('inventory.units.returned', $unit) }}" data-confirm="Mark this phone as returned?">@csrf<button class="text-sm text-sky-700">Mark returned</button></form>
+                                <form method="POST" action="{{ route('inventory.units.returned', $unit) }}" data-confirm="Mark this phone as returned?">@csrf<button class="text-sm text-emerald-700">Mark returned</button></form>
                             @endif
                             @if (auth()->user()->hasPermission('inventory.manage') && $unit->status === 'returned')
-                                <form method="POST" action="{{ route('inventory.units.restock', $unit) }}">@csrf<button class="text-sm text-sky-700">Put back in stock</button></form>
+                                <form method="POST" action="{{ route('inventory.units.restock', $unit) }}">@csrf<button class="text-sm text-emerald-700">Put back in stock</button></form>
                             @endif
                             <a class="text-sm text-slate-600" href="{{ route('imei.index', ['q' => $unit->imei]) }}">History</a>
                         </td>

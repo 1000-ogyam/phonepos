@@ -4,7 +4,7 @@
     <x-page-header title="Momo sales" subtitle="Service transactions. Commission today {{ money($fees) }} on volume {{ money($volume) }}.">
         <x-dialog title="Record momo sale" name="momo-create" :show="old('_modal') === 'momo-create'" size="max-w-2xl">
             <x-slot:trigger>
-                <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">Record sale</button>
+                <button type="button" class="btn-primary" @click="open = true">Record sale</button>
             </x-slot:trigger>
             @if ($needsBranch)
                 <p class="text-sm text-slate-600">Select a branch first.</p>
@@ -21,8 +21,8 @@
                 <input name="reference" placeholder="Reference" class="rounded-lg border-slate-300 text-sm">
                 <input type="datetime-local" name="transacted_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="rounded-lg border-slate-300 text-sm">
                 <div class="flex justify-end gap-2 sm:col-span-2">
-                    <button type="button" class="rounded-lg px-4 py-2 text-sm text-slate-600 ring-1 ring-slate-300" @click="open = false">Cancel</button>
-                    <button class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm text-white">Record</button>
+                    <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
+                    <button class="btn-primary">Record</button>
                 </div>
             </form>
             @endif
@@ -36,7 +36,7 @@
             <option value="telecel" @selected($network === 'telecel')>Telecel</option>
             <option value="at" @selected($network === 'at')>AT</option>
         </select>
-        <button class="rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-slate-300">Filter</button>
+        <button class="btn-secondary">Filter</button>
     </form>
     <x-card class="overflow-x-auto p-0">
         <table class="min-w-full text-sm">

@@ -4,7 +4,7 @@
     <x-page-header title="Transfers" subtitle="Pending does not move stock. In transit leaves the source. Received arrives at the destination.">
         <x-dialog title="New transfer" name="transfer-create" :show="old('_modal') === 'transfer-create'" size="max-w-3xl">
             <x-slot:trigger>
-                <button type="button" class="rounded-lg bg-[#0B1F33] px-4 py-2 text-sm font-medium text-white" @click="open = true">New transfer</button>
+                <button type="button" class="btn-primary" @click="open = true">New transfer</button>
             </x-slot:trigger>
             @include('transfers.partials.fields', ['inDialog' => true])
         </x-dialog>
@@ -20,7 +20,7 @@
                         <td class="px-4 py-3 font-medium">{{ $transfer->reference }}</td>
                         <td class="px-4 py-3">{{ $transfer->fromBranch?->name }} → {{ $transfer->toBranch?->name }}</td>
                         <td class="px-4 py-3"><x-badge :tone="status_tone($transfer->status)">{{ status_label($transfer->status) }}</x-badge></td>
-                        <td class="px-4 py-3 text-right"><a class="text-sky-700" href="{{ route('transfers.show', $transfer) }}">Open</a></td>
+                        <td class="px-4 py-3 text-right"><a class="text-emerald-700" href="{{ route('transfers.show', $transfer) }}">Open</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No transfers yet.</td></tr>
