@@ -1,0 +1,5 @@
+/tools/
+/composer.phar
+*.log
+.DS_Store
+Thumbs.db

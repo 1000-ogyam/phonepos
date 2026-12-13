@@ -1,0 +1,12 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # The public address is this folder. The Laravel source stays beside it.
+    RewriteRule ^zento-pos/public/?(.*)$ $1 [R=302,L]
+    RewriteRule ^zento-pos/ - [F,L]
+    RewriteRule ^tools/ - [F,L]
+    RewriteRule ^(composer\.phar|zento-pos-mvp-prompt\.md)$ - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>

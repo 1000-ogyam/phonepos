@@ -1,0 +1,175 @@
+<?php
+
+use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CashLedgerController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DealerController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\GuideController;
+use App\Http\Controllers\ImeiController;
+use App\Http\Controllers\InsightController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\MomoSaleController;
+use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfitController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\TransferController;
+use App\Http\Controllers\WeeklyReportController;
+use Illuminate\Support\Facades\Route;
+
+$register = function () {
+    require __DIR__.'/auth.php';
+
+    Route::middleware(['auth', 'active'])->group(function () {
+        Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
+        Route::get('/guide', GuideController::class)->middleware('permission:guide.view')->name('guide');
+        Route::post('/branch/switch', [BranchController::class, 'switch'])->name('branch.switch');
+
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::middleware('permission:pos.access')->group(function () {
+            Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
+            Route::get('/pos/search', [PosController::class, 'search'])->name('pos.search');
+            Route::get('/pos/customers', [PosController::class, 'customers'])->name('pos.customers');
+            Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+            Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+            Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
+            Route::get('/sales/{sale}/pdf', [SaleController::class, 'pdf'])->name('sales.pdf');
+        });
+
+        Route::middleware('permission:products.manage')->group(function () {
+            Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+            Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+            Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+            Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+            Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        });
+        Route::middleware('permission:products.view')->group(function () {
+            Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+            Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
+        });
+
+        Route::middleware('permission:inventory.view')->group(function () {
+            Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+            Route::get('/inventory/units', [InventoryController::class, 'units'])->name('inventory.units');
+        });
+        Route::middleware('permission:inventory.manage')->group(function () {
+            Route::get('/inventory/stock-in', [InventoryController::class, 'create'])->name('inventory.stock-in');
+            Route::post('/inventory/stock-in', [InventoryController::class, 'store'])->name('inventory.stock-in.store');
+            Route::get('/inventory/adjust', [InventoryController::class, 'adjustForm'])->name('inventory.adjust');
+            Route::post('/inventory/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust.store');
+            Route::post('/inventory/units/{unit}/returned', [InventoryController::class, 'markReturned'])->name('inventory.units.returned');
+            Route::post('/inventory/units/{unit}/restock', [InventoryController::class, 'restock'])->name('inventory.units.restock');
+        });
+
+        Route::middleware('permission:customers.manage')->group(function () {
+            Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+            Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+            Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+            Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+            Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+            Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+            Route::post('/customers/{customer}/payments', [CustomerController::class, 'payment'])->name('customers.payments.store');
+        });
+
+        Route::middleware('permission:expenses.manage')->group(function () {
+            Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+            Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
+            Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+            Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
+            Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
+            Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+        });
+
+        Route::middleware('permission:staff.view')->group(function () {
+            Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+        });
+        Route::middleware('permission:staff.manage')->group(function () {
+            Route::get('/staff/create', [StaffController::class, 'create'])->name('staff.create');
+            Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+            Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])->name('staff.edit');
+            Route::put('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+            Route::patch('/staff/{staff}/active', [StaffController::class, 'toggle'])->name('staff.toggle');
+        });
+
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+            Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
+            Route::get('/reports/expenses', [ReportController::class, 'expenses'])->name('reports.expenses');
+            Route::get('/reports/profit', [ReportController::class, 'profit'])->name('reports.profit');
+            Route::get('/reports/{type}/export', [ReportController::class, 'export'])->name('reports.export');
+        });
+
+        Route::middleware('permission:transfers.manage')->group(function () {
+            Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
+            Route::get('/transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+            Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
+            Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+            Route::post('/transfers/{transfer}/dispatch', [TransferController::class, 'dispatch'])->name('transfers.dispatch');
+            Route::post('/transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('transfers.receive');
+        });
+
+        Route::middleware('permission:weekly.view')->group(function () {
+            Route::get('/weekly', [WeeklyReportController::class, 'index'])->name('weekly.index');
+            Route::get('/weekly/pdf', [WeeklyReportController::class, 'pdf'])->name('weekly.pdf');
+        });
+
+        Route::get('/profit', [ProfitController::class, 'index'])->middleware('permission:profit.view')->name('profit.index');
+
+        Route::middleware('permission:cash.manage')->group(function () {
+            Route::get('/cash', [CashLedgerController::class, 'index'])->name('cash.index');
+            Route::post('/cash', [CashLedgerController::class, 'store'])->name('cash.store');
+        });
+
+        Route::get('/insights', [InsightController::class, 'index'])->middleware('permission:insights.view')->name('insights.index');
+
+        Route::middleware('permission:momo.manage')->group(function () {
+            Route::get('/momo', [MomoSaleController::class, 'index'])->name('momo.index');
+            Route::post('/momo', [MomoSaleController::class, 'store'])->name('momo.store');
+        });
+
+        Route::get('/imei', [ImeiController::class, 'index'])->middleware('permission:imei.view')->name('imei.index');
+
+        Route::middleware('permission:dealers.manage')->group(function () {
+            Route::get('/dealers/create', [DealerController::class, 'create'])->name('dealers.create');
+            Route::post('/dealers', [DealerController::class, 'store'])->name('dealers.store');
+            Route::get('/dealers/{dealer}/edit', [DealerController::class, 'edit'])->name('dealers.edit');
+            Route::put('/dealers/{dealer}', [DealerController::class, 'update'])->name('dealers.update');
+            Route::post('/dealers/{dealer}/supply', [DealerController::class, 'supply'])->name('dealers.supply');
+            Route::post('/dealers/{dealer}/payments', [DealerController::class, 'payment'])->name('dealers.payments.store');
+            Route::post('/dealers/{dealer}/items/{item}/return', [DealerController::class, 'returnItem'])->name('dealers.items.return');
+        });
+        Route::middleware('permission:dealers.view')->group(function () {
+            Route::get('/dealers', [DealerController::class, 'index'])->name('dealers.index');
+            Route::get('/dealers/{dealer}', [DealerController::class, 'show'])->name('dealers.show');
+        });
+
+        Route::get('/activity', [ActivityController::class, 'index'])->middleware('permission:activity.view')->name('activity.index');
+
+        Route::middleware('permission:settings.manage')->group(function () {
+            Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
+            Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+            Route::get('/settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
+            Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
+            Route::put('/branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+        });
+    });
+};
+
+$base = config('zento.base_path');
+
+if ($base) {
+    Route::prefix($base)->group($register);
+} else {
+    $register();
+}

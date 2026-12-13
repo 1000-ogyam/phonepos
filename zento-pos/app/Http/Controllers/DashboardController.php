@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Branch;
+use App\Models\Dealer;
+use App\Models\Product;
+use App\Services\ProfitService;
+use App\Services\StockService;
+use App\Support\BranchContext;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function __invoke(ProfitService $profit, StockService $stock): View
+    {
+        $branchId = BranchContext::id();
+        $today = $profit->summarize(now(), now(), $branchId);
+        $yesterday = $profit->summarize(now()->subDay(), now()->subDay(), $branchId);
+        $series = $profit->dailySeries(now()->subDays(6), now(), $branchId);
+        $onHand = $stock->onHandMap($branchId);
+        $low = Product::query()->where('is_active', true)->get()->filter(
+            fn (Product $product) => ($onHand[$product->id] ?? 0) <= $product->reorder_level
+        )->count();
+
+        $dealerBalance = Dealer::query()
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->withLedger()
+            ->get()
+            ->sum(fn (Dealer $dealer) => max(0, $dealer->balance()));
+
+        $activity = ActivityLog::query()
+            ->with('user')
+            ->forBranch()
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        return view('dashboard.index', [
+            'today' => $today,
+            'yesterdayRevenue' => $yesterday['revenue'],
+            'weekTotal' => round(array_sum($series['values']), 2),
+            'series' => $series,
+            'lowStock' => $low,
+            'dealerBalance' => round($dealerBalance, 2),
+            'activity' => $activity,
+            'branchName' => $branchId
+                ? (Branch::query()->whereKey($branchId)->value('name') ?: 'Branch')
+                : 'All branches',
+        ]);
+    }
+}

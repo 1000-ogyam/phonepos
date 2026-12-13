@@ -1,0 +1,69 @@
+<?php
+
+use App\Services\SettingsRepository;
+use Illuminate\Support\Carbon;
+
+function setting(string $key, mixed $default = null): mixed
+{
+    return app(SettingsRepository::class)->get($key, $default);
+}
+
+function money(mixed $amount): string
+{
+    $symbol = setting('currency_symbol', 'GH₵');
+
+    return $symbol.' '.number_format((float) $amount, 2);
+}
+
+function payment_methods(): array
+{
+    $methods = setting('payment_methods', ['cash', 'momo', 'card']);
+
+    return is_array($methods) && $methods !== [] ? array_values($methods) : ['cash', 'momo', 'card'];
+}
+
+function tax_rate(): float
+{
+    $enabled = setting('tax_enabled', '0');
+    $on = $enabled === '1' || $enabled === 1 || $enabled === true;
+
+    return $on ? (float) setting('tax_rate', 0) : 0.0;
+}
+
+function normalize_imei(string $imei): string
+{
+    return preg_replace('/\D+/', '', $imei) ?? '';
+}
+
+function local_dt(mixed $value, string $format = 'd M Y, H:i'): string
+{
+    if (! $value) {
+        return '—';
+    }
+
+    return Carbon::parse($value)->timezone(config('app.timezone'))->format($format);
+}
+
+function status_tone(string $status): string
+{
+    return match ($status) {
+        'in_stock', 'received', 'completed', 'active', 'paid_up' => 'green',
+        'pending', 'in_transit', 'low_stock' => 'amber',
+        'sold' => 'blue',
+        'with_dealer', 'transferred' => 'indigo',
+        'returned', 'inactive' => 'slate',
+        default => 'slate',
+    };
+}
+
+function status_label(string $status): string
+{
+    return match ($status) {
+        'in_stock' => 'In stock',
+        'with_dealer' => 'With dealer',
+        'in_transit' => 'In transit',
+        'paid_up' => 'Paid up',
+        'low_stock' => 'Low stock',
+        default => ucfirst(str_replace('_', ' ', $status)),
+    };
+}
