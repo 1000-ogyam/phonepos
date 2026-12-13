@@ -63,9 +63,20 @@ If the stylesheet 404s, confirm `APP_URL` and `ASSET_URL` match the address in t
 
 ## Hostinger
 
-Upload this folder so the site directory contains `index.php`, `.htaccess`, and the `zento-pos` application next to them. In hPanel, set the domain's document root to that folder (the one with `index.php`), not to `zento-pos/public`.
+The live site is [https://pos26.shop/](https://pos26.shop/). The domain document root is the folder that contains `index.php`, `.htaccess`, and `zento-pos` side by side, not `zento-pos/public`.
 
-Set `APP_URL` and `ASSET_URL` to the public address. If that folder is the domain root, use `https://yourdomain.com`. If it stays in a `/pos` directory, use `https://yourdomain.com/pos`. Leave `APP_BASE_PATH` empty. Then run `php artisan config:clear` on the server.
+On the server, `zento-pos/.env` is not in git. Create it from `.env.example` and set:
+
+- `APP_ENV=production`
+- `APP_DEBUG=false`
+- `APP_URL=https://pos26.shop`
+- `ASSET_URL=https://pos26.shop`
+- `APP_BASE_PATH=` (empty)
+- `SESSION_SECURE_COOKIE=true`
+- `DB_HOST=127.0.0.1`
+- `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` from the Hostinger database for this domain
+
+Leave the local `.env` on `http://localhost/pos`. Then, from `zento-pos` on the server, run `composer install --no-dev`, `php artisan key:generate`, `php artisan migrate --force`, and `php artisan storage:link`. The compiled CSS and JavaScript are in `public/build`.
 
 ## Default logins
 

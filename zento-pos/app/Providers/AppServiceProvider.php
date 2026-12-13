@@ -26,7 +26,12 @@ class AppServiceProvider extends ServiceProvider
         Paginator::defaultView('partials.pagination');
 
         if (! $this->app->runningUnitTests() && config('app.url')) {
-            URL::forceRootUrl(rtrim((string) config('app.url'), '/'));
+            $root = rtrim((string) config('app.url'), '/');
+            URL::forceRootUrl($root);
+
+            if (str_starts_with($root, 'https://')) {
+                URL::forceScheme('https');
+            }
         }
 
         View::composer('layouts.app', function ($view) {
