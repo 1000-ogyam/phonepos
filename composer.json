@@ -1,0 +1,12 @@
+{
+    "name": "zento/phonepos",
+    "description": "Installs the Laravel application in zento-pos when the site is deployed.",
+    "require": {
+        "php": ">=8.3"
+    },
+    "scripts": {
+        "post-install-cmd": [
+            "composer install --no-dev --no-interaction --prefer-dist --working-dir=zento-pos"
+        ]
+    }
+}
