@@ -74,11 +74,18 @@ class ProductController extends Controller
         $byBranch->each(fn ($row) => $row->setRelation('branch', $branchNames->get($row->branch_id)));
 
         $units = $product->units()->with(['branch', 'dealer'])->latest()->limit(30)->get();
+        $movements = $product->movements()
+            ->with(['branch', 'user', 'unit', 'reference'])
+            ->forBranch()
+            ->latest('id')
+            ->limit(8)
+            ->get();
 
         return view('products.show', [
             'product' => $product,
             'byBranch' => $byBranch,
             'units' => $units,
+            'movements' => $movements,
             'onHand' => $stock->onHand($product->id, BranchContext::id()),
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),

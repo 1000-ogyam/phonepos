@@ -46,6 +46,13 @@
             </ul>
         </x-card>
     </div>
+    <div class="mt-4">
+        <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-sm font-medium">Recent movements</h2>
+            <a href="{{ route('inventory.movements', ['product' => $product->id]) }}" class="text-sm text-emerald-700">Full history</a>
+        </div>
+        @include('inventory.partials.movements-table', ['movements' => $movements, 'showProduct' => false])
+    </div>
     @if ($product->tracksImei())
         <x-card class="mt-4 overflow-x-auto p-0">
             <table class="min-w-full text-sm">

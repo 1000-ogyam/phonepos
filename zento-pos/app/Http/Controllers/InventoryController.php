@@ -75,6 +75,8 @@ class InventoryController extends Controller
             'query' => $request->query(),
         ]);
 
+        $onHand = $rows->where('qty', '>', 0);
+
         return view('inventory.index', [
             'levels' => $levels,
             'filter' => $filter,
@@ -83,6 +85,111 @@ class InventoryController extends Controller
             'quantityProducts' => Product::query()->where('is_active', true)->where('track_type', 'quantity')->orderBy('name')->get(),
             'suppliers' => Supplier::query()->orderBy('name')->get(),
             'needsBranch' => $branchId === null,
+            'unitsOnHand' => (int) $onHand->sum('qty'),
+            'stockValue' => $onHand->sum(fn ($row) => $row->qty * (float) $row->product->cost_price),
+            'lowCount' => $rows->where('low', true)->count(),
+        ]);
+    }
+
+    public function movements(Request $request): View
+    {
+        $type = $request->query('type');
+        $type = is_string($type) && array_key_exists($type, StockMovement::TYPES) ? $type : null;
+        $productId = $request->filled('product') ? $request->integer('product') : null;
+        $branchFilter = BranchContext::id() ? null : ($request->filled('branch') ? $request->integer('branch') : null);
+        $from = $this->queryDate($request, 'from');
+        $to = $this->queryDate($request, 'to');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = StockMovement::query()
+            ->forBranch()
+            ->when($type, fn ($inner) => $inner->where('type', $type))
+            ->when($productId, fn ($inner) => $inner->where('product_id', $productId))
+            ->when($branchFilter, fn ($inner) => $inner->where('branch_id', $branchFilter))
+            ->when($from, fn ($inner) => $inner->whereDate('created_at', '>=', $from))
+            ->when($to, fn ($inner) => $inner->whereDate('created_at', '<=', $to))
+            ->when($search !== '', function ($inner) use ($search) {
+                $imei = normalize_imei($search);
+                $inner->where(function ($match) use ($search, $imei) {
+                    $match->where('reason', 'like', "%{$search}%")
+                        ->orWhereHas('product', function ($product) use ($search) {
+                            $product->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%");
+                        });
+
+                    if ($imei !== '') {
+                        $match->orWhereHas('unit', fn ($unit) => $unit->where('imei', 'like', "%{$imei}%"));
+                    }
+                });
+            });
+
+        $totals = (clone $query)
+            ->selectRaw('COUNT(*) as movement_count, COALESCE(SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END), 0) as qty_in, COALESCE(SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END), 0) as qty_out')
+            ->first();
+
+        $movements = $query
+            ->with(['product', 'branch', 'user', 'unit', 'reference'])
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('inventory.movements', [
+            'movements' => $movements,
+            'totals' => $totals,
+            'type' => $type,
+            'productId' => $productId,
+            'branchFilter' => $branchFilter,
+            'from' => $from,
+            'to' => $to,
+            'search' => $search,
+            'products' => Product::query()->orderBy('name')->get(['id', 'name', 'sku']),
+            'branches' => BranchContext::id()
+                ? collect()
+                : Branch::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function purchases(Request $request): View
+    {
+        $search = trim((string) $request->query('q', ''));
+        $purchases = Purchase::query()
+            ->with(['supplier', 'user', 'branch'])
+            ->withCount('items')
+            ->forBranch()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('reference', 'like', "%{$search}%")
+                        ->orWhereHas('supplier', fn ($supplier) => $supplier->where('name', 'like', "%{$search}%"));
+                });
+            })
+            ->latest('purchased_on')
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('inventory.purchases', [
+            'purchases' => $purchases,
+            'search' => $search,
+        ]);
+    }
+
+    public function showPurchase(Purchase $purchase): View
+    {
+        if (BranchContext::id() && (int) $purchase->branch_id !== BranchContext::id()) {
+            abort(404);
+        }
+
+        $purchase->load(['supplier', 'user', 'branch', 'items.product']);
+        $imeis = StockMovement::query()
+            ->with('unit')
+            ->where('reference_type', $purchase->getMorphClass())
+            ->where('reference_id', $purchase->id)
+            ->whereNotNull('product_unit_id')
+            ->get()
+            ->groupBy('product_id');
+
+        return view('inventory.purchase', [
+            'purchase' => $purchase,
+            'imeis' => $imeis,
         ]);
     }
 
@@ -228,6 +335,13 @@ class InventoryController extends Controller
         });
 
         return back()->with('success', 'Phone is back in stock.');
+    }
+
+    private function queryDate(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? $value : null;
     }
 
     private function nextPurchaseReference(): string

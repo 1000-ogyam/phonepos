@@ -59,6 +59,9 @@ $register = function () {
 
         Route::middleware('permission:inventory.view')->group(function () {
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+            Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
+            Route::get('/inventory/purchases', [InventoryController::class, 'purchases'])->name('inventory.purchases');
+            Route::get('/inventory/purchases/{purchase}', [InventoryController::class, 'showPurchase'])->name('inventory.purchases.show');
             Route::get('/inventory/units', [InventoryController::class, 'units'])->name('inventory.units');
         });
         Route::middleware('permission:inventory.manage')->group(function () {

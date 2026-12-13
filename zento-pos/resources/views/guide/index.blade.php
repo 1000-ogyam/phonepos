@@ -96,7 +96,8 @@
                 <li>On Inventory, choose Stock in. Pick the shop, then the product.</li>
                 <li>For a quantity item, enter how many arrived. For a phone, enter each IMEI. The same IMEI cannot be stocked twice.</li>
                 <li>Use Adjust only to correct a quantity count. Do not use it to receive a delivery.</li>
-                <li>Low stock shows on the dashboard. Open it to see what to reorder.</li>
+                <li>Open <a href="{{ route('inventory.movements') }}" class="font-medium text-emerald-700">Movements</a> to see every stock in, sale, transfer, adjustment, and dealer movement. <a href="{{ route('inventory.purchases') }}" class="font-medium text-emerald-700">Receipts</a> lists each delivery with its cost.</li>
+                <li>Low stock shows on the dashboard and on Inventory. Open it to see what to reorder. Stock value uses the last cost.</li>
                 @if ($can('transfers.manage'))
                     <li>To move units to another shop, open <a href="{{ route('transfers.index') }}" class="font-medium text-emerald-700">Transfers</a>, send them, and receive them at the other branch.</li>
                 @else
