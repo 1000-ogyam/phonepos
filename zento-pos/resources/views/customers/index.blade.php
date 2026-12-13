@@ -19,9 +19,9 @@
     </x-page-header>
     <form method="GET" data-live class="mb-4"><input name="q" value="{{ $search }}" placeholder="Name, phone, email, receipt, or IMEI" class="w-full max-w-md rounded-lg border-slate-300 text-sm"></form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Name</th><th class="px-4 py-3">Phone</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3"></th>
+                <th>Name</th><th>Phone</th><th>Branch</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($customers as $customer)
@@ -29,7 +29,7 @@
                         <td class="px-4 py-3 font-medium">{{ $customer->name }}</td>
                         <td class="px-4 py-3">{{ $customer->phone }}</td>
                         <td class="px-4 py-3">{{ $customer->branch?->name }}</td>
-                        <td class="px-4 py-3 text-right space-x-3">
+                        <td class="actions">
                             <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'customer-{{ $customer->id }}')">Edit</button>
                             <a class="text-emerald-700" href="{{ route('customers.show', $customer) }}">Open</a>
                         </td>

@@ -25,7 +25,7 @@
     </div>
     <div>
         <label class="text-sm font-medium" for="{{ $prefix }}-notes">Notes</label>
-        <textarea id="{{ $prefix }}-notes" name="notes" class="mt-1 w-full rounded-lg border-slate-300 text-sm" rows="3">{{ $pick('notes', $dealer->notes) }}</textarea>
+        <textarea id="{{ $prefix }}-notes" name="notes" class="mt-1 w-full rounded-lg border-slate-300 text-sm" rows="2">{{ $pick('notes', $dealer->notes) }}</textarea>
     </div>
     <label class="flex items-center gap-2 text-sm">
         <input type="hidden" name="is_active" value="0">

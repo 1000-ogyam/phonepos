@@ -1,16 +1,16 @@
 @props(['movements', 'showProduct' => true])
 <x-card class="overflow-x-auto p-0">
-    <table class="min-w-full text-sm">
+    <table class="shop-table">
         <thead class="bg-slate-50 text-left text-slate-500"><tr>
-            <th class="px-4 py-3">When</th>
-            @if ($showProduct)<th class="px-4 py-3">Product</th>@endif
-            <th class="px-4 py-3">Branch</th>
-            <th class="px-4 py-3">Type</th>
-            <th class="px-4 py-3">In</th>
-            <th class="px-4 py-3">Out</th>
-            <th class="px-4 py-3">IMEI</th>
-            <th class="px-4 py-3">By</th>
-            <th class="px-4 py-3">Reference</th>
+            <th>When</th>
+            @if ($showProduct)<th>Product</th>@endif
+            <th>Branch</th>
+            <th>Type</th>
+            <th class="num">In</th>
+            <th class="num">Out</th>
+            <th>IMEI</th>
+            <th>By</th>
+            <th>Reference</th>
         </tr></thead>
         <tbody>
             @forelse ($movements as $movement)
@@ -29,8 +29,8 @@
                             <span class="mt-1 block text-xs text-slate-500">{{ $movement->reason }}</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3">{{ $movement->quantity > 0 ? $movement->quantity : '—' }}</td>
-                    <td class="px-4 py-3">{{ $movement->quantity < 0 ? abs($movement->quantity) : '—' }}</td>
+                    <td class="num">{{ $movement->quantity > 0 ? $movement->quantity : '—' }}</td>
+                    <td class="num">{{ $movement->quantity < 0 ? abs($movement->quantity) : '—' }}</td>
                     <td class="px-4 py-3">
                         @if ($movement->unit)
                             <a href="{{ route('imei.index', ['q' => $movement->unit->imei]) }}" class="text-emerald-700">{{ $movement->unit->imei }}</a>

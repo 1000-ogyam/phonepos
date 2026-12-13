@@ -27,6 +27,30 @@ function setting(string $key, mixed $default = null): mixed
     return app(SettingsRepository::class)->get($key, $default);
 }
 
+function business_logo_file(): ?string
+{
+    $path = setting('business_logo');
+
+    if (! is_string($path) || $path === '' || str_contains($path, '..') || ! str_starts_with($path, 'brand/')) {
+        return null;
+    }
+
+    $full = storage_path('app/public/'.$path);
+
+    return is_file($full) ? $full : null;
+}
+
+function business_logo_url(): ?string
+{
+    $full = business_logo_file();
+
+    if ($full === null) {
+        return null;
+    }
+
+    return route('brand.logo').'?v='.filemtime($full);
+}
+
 function money(mixed $amount): string
 {
     $symbol = setting('currency_symbol', 'GH₵');

@@ -15,7 +15,7 @@
     <x-field label="Address" name="address" :id="$prefix.'-address'" :value="$pick('address', $customer->address)" :show-error="$mine" raw />
     <div>
         <label class="text-sm font-medium" for="{{ $prefix }}-notes">Notes</label>
-        <textarea id="{{ $prefix }}-notes" name="notes" class="mt-1 w-full rounded-lg border-slate-300 text-sm" rows="3">{{ $pick('notes', $customer->notes) }}</textarea>
+        <textarea id="{{ $prefix }}-notes" name="notes" class="mt-1 w-full rounded-lg border-slate-300 text-sm" rows="2">{{ $pick('notes', $customer->notes) }}</textarea>
     </div>
     <div class="flex justify-end gap-2">
         @if (!empty($inDialog))

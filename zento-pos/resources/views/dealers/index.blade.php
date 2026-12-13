@@ -17,9 +17,9 @@
     </x-page-header>
     <form method="GET" data-live class="mb-4"><input name="q" value="{{ $search }}" placeholder="Name, shop, phone" class="w-full max-w-md rounded-lg border-slate-300 text-sm"></form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Dealer</th><th class="px-4 py-3">Phones kept</th><th class="px-4 py-3">Value kept</th><th class="px-4 py-3">Paid</th><th class="px-4 py-3">Balance</th><th class="px-4 py-3"></th>
+                <th>Dealer</th><th class="num">Phones kept</th><th class="num">Value kept</th><th class="num">Paid</th><th class="num">Balance</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($dealers as $dealer)
@@ -28,16 +28,16 @@
                             <p class="font-medium">{{ $dealer->name }}</p>
                             <p class="text-xs text-slate-500">{{ $dealer->shop_name }} · {{ $dealer->location }}</p>
                         </td>
-                        <td class="px-4 py-3">{{ $dealer->phonesKept() }}</td>
-                        <td class="px-4 py-3">{{ money($dealer->valueKept()) }}</td>
-                        <td class="px-4 py-3">{{ money($dealer->paidTotal()) }}</td>
-                        <td class="px-4 py-3">
+                        <td class="num">{{ $dealer->phonesKept() }}</td>
+                        <td class="num">{{ money($dealer->valueKept()) }}</td>
+                        <td class="num">{{ money($dealer->paidTotal()) }}</td>
+                        <td class="num">
                             {{ money($dealer->balance()) }}
                             @if ($dealer->isPaidUp())
                                 <x-badge tone="green">Paid up</x-badge>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-right space-x-3">
+                        <td class="actions">
                             @if (auth()->user()->hasPermission('dealers.manage'))
                                 <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
                                 <form method="POST" action="{{ route('dealers.destroy', $dealer) }}" class="inline" data-confirm="Delete {{ $dealer->name }}?">

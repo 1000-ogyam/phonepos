@@ -6,7 +6,6 @@ use App\Http\Requests\ProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\SaleItem;
 use App\Services\ActivityLogger;
 use App\Services\StockService;
 use App\Support\BranchContext;
@@ -40,18 +39,11 @@ class ProductController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $profits = SaleItem::query()
-            ->selectRaw('product_id, SUM(total - (cost_price * quantity)) as profit')
-            ->when($branchId, fn ($query) => $query->whereHas('sale', fn ($sale) => $sale->where('branch_id', $branchId)))
-            ->groupBy('product_id')
-            ->pluck('profit', 'product_id');
-
         return view('products.index', [
             'products' => $products,
             'search' => $search,
             'categoryId' => $categoryId,
             'stock' => $stock->onHandMap($branchId),
-            'profits' => $profits,
             'categories' => Category::query()->orderBy('name')->get(),
             'brands' => Brand::query()->orderBy('name')->get(),
         ]);

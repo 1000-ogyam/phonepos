@@ -13,9 +13,9 @@
         <button class="btn-secondary">Search</button>
     </form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">IMEI</th><th class="px-4 py-3">Phone</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th>
+                <th>IMEI</th><th>Phone</th><th>Branch</th><th>Status</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($units as $unit)
@@ -24,7 +24,7 @@
                         <td class="px-4 py-3">{{ $unit->product?->name }}</td>
                         <td class="px-4 py-3">{{ $unit->branch?->name }}</td>
                         <td class="px-4 py-3"><x-badge :tone="status_tone($unit->status)">{{ status_label($unit->status) }}</x-badge></td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="actions">
                             @if (auth()->user()->hasPermission('inventory.manage') && $unit->status === 'sold')
                                 <form method="POST" action="{{ route('inventory.units.returned', $unit) }}" data-confirm="Mark this phone as returned?">@csrf<button class="text-sm text-emerald-700">Mark returned</button></form>
                             @endif

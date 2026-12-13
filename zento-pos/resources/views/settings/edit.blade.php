@@ -36,8 +36,12 @@
                     @endforeach
                 </fieldset>
                 <div>
-                    <label class="text-sm font-medium">Logo</label>
-                    <input type="file" name="logo" accept="image/*" class="mt-1 block w-full text-sm">
+                    <label class="text-sm font-medium">Business logo</label>
+                    @if (! empty($businessLogo))
+                        <img src="{{ $businessLogo }}" alt="Current business logo" class="mt-2 h-12 w-12 rounded-lg object-cover ring-1 ring-slate-200">
+                    @endif
+                    <input type="file" name="logo" accept="image/*" class="mt-2 block w-full text-sm">
+                    <p class="mt-1 text-xs text-slate-500">Used in the sidebar, the browser tab, and the sign-in page.</p>
                 </div>
                 <button class="btn-primary">Save settings</button>
             </form>
@@ -70,4 +74,24 @@
             </form>
         </x-card>
     </div>
+    <x-card class="mt-4">
+        <h2 class="text-sm font-semibold text-slate-900">Empty the shop</h2>
+        <p class="mt-1 max-w-2xl text-sm text-slate-600">Removes the sample records so you can start with your own stock. This cannot be undone.</p>
+        <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>Products, stock, IMEIs, sales, customers, expenses, dealers, transfers, cash, momo sales, and activity.</li>
+            <li>Other staff accounts and the current branches.</li>
+        </ul>
+        <p class="mt-3 text-sm text-slate-600">Your sign-in, shop name, logo, and receipt settings stay.</p>
+        <form method="POST" action="{{ route('settings.empty') }}" class="mt-4 flex flex-wrap items-end gap-2" data-confirm="This removes the shop records and cannot be undone. Continue?">
+            @csrf
+            <div>
+                <label class="text-sm font-medium" for="empty-confirm">Type EMPTY to confirm</label>
+                <input id="empty-confirm" name="confirm" autocomplete="off" required class="mt-1 w-40 rounded-lg border-slate-300 text-sm uppercase" placeholder="EMPTY">
+                @error('confirm')
+                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                @enderror
+            </div>
+            <button class="btn-danger">Empty the shop</button>
+        </form>
+    </x-card>
 @endsection

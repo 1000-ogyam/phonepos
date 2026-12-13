@@ -35,8 +35,7 @@ class DashboardController extends Controller
             ->with('user.role')
             ->forBranch()
             ->latest()
-            ->limit(8)
-            ->get();
+            ->paginate(5);
 
         return view('dashboard.index', [
             'today' => $today,

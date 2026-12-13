@@ -103,6 +103,9 @@
                         <li><p>No activity yet.</p></li>
                     @endforelse
                 </ul>
+                @if ($activity->hasPages())
+                    <div class="dash-pages">{{ $activity->onEachSide(1)->links() }}</div>
+                @endif
             </article>
         </section>
     </div>

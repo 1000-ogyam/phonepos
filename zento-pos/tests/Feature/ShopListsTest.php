@@ -81,7 +81,8 @@ class ShopListsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('products.index'))
             ->assertOk()
-            ->assertSee('Profit so far')
+            ->assertSee('Profit')
+            ->assertSee('Actions')
             ->assertSee('Category')
             ->assertSee('Delete');
     }

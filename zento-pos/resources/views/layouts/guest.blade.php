@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $businessName ?? '1 Baron Phones' }} · ProdeskPOS</title>
+    @if (! empty($businessLogo))
+        <link rel="icon" href="{{ $businessLogo }}">
+        <link rel="apple-touch-icon" href="{{ $businessLogo }}">
+    @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:500,600,700|inter:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -17,7 +21,11 @@
             <div class="pointer-events-none absolute right-24 top-16 h-16 w-16 rounded-full bg-white/10"></div>
 
             <a href="{{ route('login') }}" class="relative z-10 flex items-center gap-2 px-8 pt-8 text-white">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-emerald-600">P</span>
+                @if (! empty($businessLogo))
+                    <img src="{{ $businessLogo }}" alt="" class="h-9 w-9 rounded-xl bg-white object-cover">
+                @else
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-emerald-600">P</span>
+                @endif
                 <span class="text-lg font-semibold tracking-tight">ProdeskPOS</span>
             </a>
 
@@ -51,7 +59,11 @@
         <main class="flex min-h-screen flex-col">
             <header class="flex items-center justify-between gap-3 px-5 py-4 sm:px-8">
                 <a href="{{ route('login') }}" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 lg:invisible">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">P</span>
+                    @if (! empty($businessLogo))
+                        <img src="{{ $businessLogo }}" alt="" class="h-8 w-8 rounded-lg object-cover">
+                    @else
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">P</span>
+                    @endif
                     <span class="font-semibold text-slate-900">ProdeskPOS</span>
                 </a>
                 <a href="https://prodesk24.com" class="text-sm text-slate-500 hover:text-emerald-700" target="_blank" rel="noopener">Powered by <span class="font-semibold text-emerald-700">prodesk24</span></a>

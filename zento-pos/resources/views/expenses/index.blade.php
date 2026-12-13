@@ -29,9 +29,9 @@
         <button class="btn-secondary">Filter</button>
     </form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Date</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Note</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3"></th>
+                <th>Date</th><th>Category</th><th>Note</th><th class="num">Amount</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($expenses as $expense)
@@ -39,8 +39,8 @@
                         <td class="px-4 py-3">{{ $expense->spent_on->format('d M Y') }}</td>
                         <td class="px-4 py-3">{{ $expense->category?->name }}</td>
                         <td class="px-4 py-3">{{ $expense->note }}</td>
-                        <td class="px-4 py-3">{{ money($expense->amount) }}</td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="num">{{ money($expense->amount) }}</td>
+                        <td class="actions">
                             <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'expense-{{ $expense->id }}')">Edit</button>
                             <form method="POST" action="{{ route('expenses.destroy', $expense) }}" class="inline" data-confirm="Delete this expense?">@csrf @method('DELETE')<button class="text-rose-700">Delete</button></form>
                         </td>

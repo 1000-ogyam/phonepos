@@ -46,6 +46,14 @@ class AppServiceProvider extends ServiceProvider
                     : collect(),
                 'currentBranchId' => BranchContext::id(),
                 'businessName' => setting('business_name', '1 Baron Phones'),
+                'businessLogo' => business_logo_url(),
+            ]);
+        });
+
+        View::composer('layouts.guest', function ($view) {
+            $view->with([
+                'businessName' => setting('business_name', '1 Baron Phones'),
+                'businessLogo' => business_logo_url(),
             ]);
         });
 

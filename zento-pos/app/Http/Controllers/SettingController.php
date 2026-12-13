@@ -14,7 +14,11 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\SettingsRepository;
+use App\Services\ShopResetService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettingController extends Controller
@@ -56,6 +60,31 @@ class SettingController extends Controller
         $log->log('settings.updated', 'Updated business settings');
 
         return back()->with('success', 'Settings saved.');
+    }
+
+    public function empty(Request $request, ShopResetService $reset): RedirectResponse
+    {
+        abort_unless($request->user()?->isOwner(), 403);
+
+        $request->validate([
+            'confirm' => ['required', 'in:EMPTY'],
+        ], [
+            'confirm.in' => 'Type EMPTY to remove the shop records.',
+        ]);
+
+        $reset->empty($request->user());
+
+        return redirect()->route('dashboard')->with('success', 'The shop records were removed. Your sign-in, name, and logo are still here. Add your branches and products when you are ready.');
+    }
+
+    public function logo(): BinaryFileResponse
+    {
+        $full = business_logo_file();
+        abort_unless($full, 404);
+
+        return response()->file($full, [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 
     public function backup(): StreamedResponse

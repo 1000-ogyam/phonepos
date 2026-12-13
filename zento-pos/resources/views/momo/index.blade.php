@@ -2,7 +2,7 @@
 @section('title', 'Momo sales')
 @section('content')
     <x-page-header title="Momo sales" subtitle="Service transactions. Commission today {{ money($fees) }} on volume {{ money($volume) }}.">
-        <x-dialog title="Record momo sale" name="momo-create" :show="old('_modal') === 'momo-create'" size="max-w-2xl">
+        <x-dialog title="Record momo sale" name="momo-create" :show="old('_modal') === 'momo-create'" size="max-w-lg">
             <x-slot:trigger>
                 <button type="button" class="btn-primary" @click="open = true">Record sale</button>
             </x-slot:trigger>
@@ -39,9 +39,9 @@
         <button class="btn-secondary">Filter</button>
     </form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">When</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Network</th><th class="px-4 py-3">Phone</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Fee</th>
+                <th>When</th><th>Type</th><th>Network</th><th>Phone</th><th class="num">Amount</th><th class="num">Fee</th>
             </tr></thead>
             <tbody>
                 @forelse ($transactions as $transaction)
@@ -50,8 +50,8 @@
                         <td class="px-4 py-3">{{ ucfirst($transaction->type) }}</td>
                         <td class="px-4 py-3">{{ strtoupper($transaction->network) }}</td>
                         <td class="px-4 py-3">{{ $transaction->customer_phone }}</td>
-                        <td class="px-4 py-3">{{ money($transaction->amount) }}</td>
-                        <td class="px-4 py-3">{{ money($transaction->fee) }}</td>
+                        <td class="num">{{ money($transaction->amount) }}</td>
+                        <td class="num">{{ money($transaction->fee) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No momo sales for this day.</td></tr>

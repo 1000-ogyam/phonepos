@@ -5,9 +5,9 @@
         <a href="{{ route('pos.index') }}" class="btn-primary">Back to POS</a>
     </x-page-header>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Receipt</th><th class="px-4 py-3">When</th><th class="px-4 py-3">Customer</th><th class="px-4 py-3">Staff</th><th class="px-4 py-3">Total</th><th class="px-4 py-3"></th>
+                <th>Receipt</th><th>When</th><th>Customer</th><th>Staff</th><th class="num">Total</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($sales as $sale)
@@ -16,8 +16,8 @@
                         <td class="px-4 py-3">{{ local_dt($sale->sold_at) }}</td>
                         <td class="px-4 py-3">{{ $sale->customer?->name ?? 'Walk-in' }}</td>
                         <td class="px-4 py-3">{{ $sale->user?->name }}</td>
-                        <td class="px-4 py-3">{{ money($sale->total) }}</td>
-                        <td class="px-4 py-3 text-right"><a href="{{ route('sales.show', $sale) }}" class="text-emerald-700">Open</a></td>
+                        <td class="num">{{ money($sale->total) }}</td>
+                        <td class="actions"><a href="{{ route('sales.show', $sale) }}" class="text-emerald-700">Open</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No sales yet.</td></tr>

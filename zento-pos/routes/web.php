@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Route;
 $register = function () {
     require __DIR__.'/auth.php';
 
+    Route::get('/brand/logo', [SettingController::class, 'logo'])->name('brand.logo');
+
     Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
         Route::get('/guide', GuideController::class)->middleware('permission:guide.view')->name('guide');
@@ -163,6 +165,7 @@ $register = function () {
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
             Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+            Route::post('/settings/empty', [SettingController::class, 'empty'])->name('settings.empty');
             Route::get('/settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
             Route::post('/branches', [BranchController::class, 'store'])->name('branches.store');
             Route::put('/branches/{branch}', [BranchController::class, 'update'])->name('branches.update');

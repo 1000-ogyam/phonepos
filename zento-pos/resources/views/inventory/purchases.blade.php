@@ -9,15 +9,15 @@
         <input name="q" value="{{ $search }}" placeholder="Receipt or supplier" class="rounded-lg border-slate-300 text-sm">
     </form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Date</th>
-                <th class="px-4 py-3">Receipt</th>
-                <th class="px-4 py-3">Supplier</th>
-                <th class="px-4 py-3">Shop</th>
-                <th class="px-4 py-3">Lines</th>
-                <th class="px-4 py-3">Total</th>
-                <th class="px-4 py-3">By</th>
+                <th>Date</th>
+                <th>Receipt</th>
+                <th>Supplier</th>
+                <th>Shop</th>
+                <th class="num">Lines</th>
+                <th class="num">Total</th>
+                <th>By</th>
             </tr></thead>
             <tbody>
                 @forelse ($purchases as $purchase)
@@ -26,8 +26,8 @@
                         <td class="px-4 py-3"><a href="{{ route('inventory.purchases.show', $purchase) }}" class="font-medium text-emerald-700">{{ $purchase->reference }}</a></td>
                         <td class="px-4 py-3">{{ $purchase->supplier?->name ?? '—' }}</td>
                         <td class="px-4 py-3">{{ $purchase->branch?->name }}</td>
-                        <td class="px-4 py-3">{{ $purchase->items_count }}</td>
-                        <td class="px-4 py-3">{{ money($purchase->total) }}</td>
+                        <td class="num">{{ $purchase->items_count }}</td>
+                        <td class="num">{{ money($purchase->total) }}</td>
                         <td class="px-4 py-3">{{ $purchase->user?->name }}</td>
                     </tr>
                 @empty

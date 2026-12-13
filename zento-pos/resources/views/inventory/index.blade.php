@@ -73,9 +73,9 @@
         <button class="btn-secondary">Filter</button>
     </form>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Product</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3">On hand</th><th class="px-4 py-3">Sold</th><th class="px-4 py-3">Cost value</th><th class="px-4 py-3">Retail value</th><th class="px-4 py-3">Reorder</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th>
+                <th class="px-4 py-3">Product</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Branch</th><th class="num">On hand</th><th class="num">Sold</th><th class="num">Cost value</th><th class="num">Retail value</th><th class="num">Reorder</th><th>Status</th><th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($levels as $row)
@@ -83,11 +83,11 @@
                         <td class="px-4 py-3"><a href="{{ route('products.show', $row->product) }}" class="font-medium">{{ $row->product->name }}</a> <span class="text-slate-400">{{ $row->product->sku }}</span></td>
                         <td class="px-4 py-3">{{ $row->product->category?->name ?? '—' }}</td>
                         <td class="px-4 py-3">{{ $row->branch->name }}</td>
-                        <td class="px-4 py-3">{{ $row->qty }}</td>
-                        <td class="px-4 py-3">{{ $row->sold }}</td>
-                        <td class="px-4 py-3">{{ $row->qty > 0 ? money($row->qty * (float) $row->product->cost_price) : '—' }}</td>
-                        <td class="px-4 py-3">{{ $row->qty > 0 ? money($row->qty * (float) $row->product->selling_price) : '—' }}</td>
-                        <td class="px-4 py-3">{{ $row->product->reorder_level }}</td>
+                        <td class="num">{{ $row->qty }}</td>
+                        <td class="num">{{ $row->sold }}</td>
+                        <td class="num">{{ $row->qty > 0 ? money($row->qty * (float) $row->product->cost_price) : '—' }}</td>
+                        <td class="num">{{ $row->qty > 0 ? money($row->qty * (float) $row->product->selling_price) : '—' }}</td>
+                        <td class="num">{{ $row->product->reorder_level }}</td>
                         <td class="px-4 py-3">
                             @if ($row->qty <= 0)
                                 <x-badge tone="slate">Out</x-badge>
@@ -97,7 +97,7 @@
                                 <x-badge tone="green">In stock</x-badge>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-right">
+                        <td class="actions">
                             <a href="{{ route('inventory.movements', array_filter(['product' => $row->product->id, 'branch' => auth()->user()->isOwner() && ! \App\Support\BranchContext::id() ? $row->branch->id : null])) }}" class="text-sm text-emerald-700">History</a>
                         </td>
                     </tr>

@@ -51,7 +51,7 @@
     </div>
     <div class="sm:col-span-2">
         <label class="block text-sm font-medium" for="{{ $prefix }}-description">Description</label>
-        <textarea id="{{ $prefix }}-description" name="description" rows="3" class="mt-1 w-full rounded-lg border-slate-300 text-sm">{{ $pick('description', $product->description) }}</textarea>
+        <textarea id="{{ $prefix }}-description" name="description" rows="2" class="mt-1 w-full rounded-lg border-slate-300 text-sm">{{ $pick('description', $product->description) }}</textarea>
     </div>
     <div>
         <label class="block text-sm font-medium" for="{{ $prefix }}-image">Image</label>

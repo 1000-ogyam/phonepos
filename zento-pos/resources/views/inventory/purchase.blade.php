@@ -20,13 +20,13 @@
         </x-card>
     </div>
     <x-card class="overflow-x-auto p-0">
-        <table class="min-w-full text-sm">
+        <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                <th class="px-4 py-3">Product</th>
-                <th class="px-4 py-3">Qty</th>
-                <th class="px-4 py-3">Unit cost</th>
-                <th class="px-4 py-3">Total</th>
-                <th class="px-4 py-3">IMEI</th>
+                <th>Product</th>
+                <th class="num">Qty</th>
+                <th class="num">Unit cost</th>
+                <th class="num">Total</th>
+                <th>IMEI</th>
             </tr></thead>
             <tbody>
                 @foreach ($purchase->items as $item)
@@ -35,9 +35,9 @@
                             <a href="{{ route('products.show', $item->product_id) }}" class="font-medium">{{ $item->product?->name }}</a>
                             <span class="block text-xs text-slate-400">{{ $item->product?->sku }}</span>
                         </td>
-                        <td class="px-4 py-3">{{ $item->quantity }}</td>
-                        <td class="px-4 py-3">{{ money($item->unit_cost) }}</td>
-                        <td class="px-4 py-3">{{ money($item->total) }}</td>
+                        <td class="num">{{ $item->quantity }}</td>
+                        <td class="num">{{ money($item->unit_cost) }}</td>
+                        <td class="num">{{ money($item->total) }}</td>
                         <td class="px-4 py-3">
                             @php $units = $imeis->get($item->product_id, collect()); @endphp
                             @forelse ($units as $movement)

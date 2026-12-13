@@ -3,7 +3,7 @@
 @section('content')
     <x-page-header :title="$product->name" :subtitle="trim(($product->brand?->name.' '.$product->model).' · '.$product->sku)">
         @if (auth()->user()->hasPermission('products.manage'))
-            <x-dialog title="Edit {{ $product->name }}" name="product-{{ $product->id }}" :show="old('_modal') === 'product-'.$product->id" size="max-w-3xl">
+            <x-dialog title="Edit {{ $product->name }}" name="product-{{ $product->id }}" :show="old('_modal') === 'product-'.$product->id" size="max-w-2xl">
                 <x-slot:trigger>
                     <button type="button" class="btn-secondary" @click="open = true">Edit</button>
                 </x-slot:trigger>
@@ -55,9 +55,9 @@
     </div>
     @if ($product->tracksImei())
         <x-card class="mt-4 overflow-x-auto p-0">
-            <table class="min-w-full text-sm">
+            <table class="shop-table">
                 <thead class="bg-slate-50 text-left text-slate-500"><tr>
-                    <th class="px-4 py-3">IMEI</th><th class="px-4 py-3">Branch</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Dealer</th>
+                    <th>IMEI</th><th>Branch</th><th>Status</th><th>Dealer</th>
                 </tr></thead>
                 <tbody>
                     @foreach ($units as $unit)

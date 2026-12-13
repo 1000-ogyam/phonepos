@@ -1,6 +1,10 @@
 <aside class="sidebar no-print fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col text-emerald-50 lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
     <div class="sidebar-brand">
-        <span class="sidebar-mark">P</span>
+        @if (! empty($businessLogo))
+            <img src="{{ $businessLogo }}" alt="" class="sidebar-logo">
+        @else
+            <span class="sidebar-mark">P</span>
+        @endif
         <div class="nav-label min-w-0">
             <p class="truncate text-sm font-semibold text-white">{{ $businessName }}</p>
             <p class="truncate text-[11px] text-emerald-100/70">ProdeskPOS</p>
