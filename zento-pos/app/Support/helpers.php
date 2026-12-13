@@ -3,6 +3,25 @@
 use App\Services\SettingsRepository;
 use Illuminate\Support\Carbon;
 
+function app_origin(?string $url): ?string
+{
+    $root = rtrim(trim((string) $url), '/');
+
+    if ($root === '') {
+        return null;
+    }
+
+    if (str_starts_with($root, '//')) {
+        return 'https:'.$root;
+    }
+
+    if (! preg_match('#^https?://#i', $root)) {
+        return 'https://'.$root;
+    }
+
+    return $root;
+}
+
 function setting(string $key, mixed $default = null): mixed
 {
     return app(SettingsRepository::class)->get($key, $default);

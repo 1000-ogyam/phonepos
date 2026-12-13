@@ -25,8 +25,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('partials.pagination');
 
-        if (! $this->app->runningUnitTests() && config('app.url')) {
-            $root = rtrim((string) config('app.url'), '/');
+        if (! $this->app->runningUnitTests() && ($root = app_origin(config('app.url')))) {
             URL::forceRootUrl($root);
 
             if (str_starts_with($root, 'https://')) {
