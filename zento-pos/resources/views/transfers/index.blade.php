@@ -20,7 +20,7 @@
                         <td class="px-4 py-3 font-medium">{{ $transfer->reference }}</td>
                         <td class="px-4 py-3">{{ $transfer->fromBranch?->name }} → {{ $transfer->toBranch?->name }}</td>
                         <td class="px-4 py-3"><x-badge :tone="status_tone($transfer->status)">{{ status_label($transfer->status) }}</x-badge></td>
-                        <td class="actions"><a class="text-emerald-700" href="{{ route('transfers.show', $transfer) }}">Open</a></td>
+                        <td class="actions"><a class="text-navy-800" href="{{ route('transfers.show', $transfer) }}">Open</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">No transfers yet.</td></tr>

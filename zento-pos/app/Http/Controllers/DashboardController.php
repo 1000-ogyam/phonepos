@@ -21,8 +21,12 @@ class DashboardController extends Controller
         $yesterday = $profit->summarize(now()->subDay(), now()->subDay(), $branchId);
         $series = $profit->dailySeries(now()->subDays(6), now(), $branchId);
         $onHand = $stock->onHandMap($branchId);
-        $low = Product::query()->where('is_active', true)->get()->filter(
+        $products = Product::query()->where('is_active', true)->get();
+        $low = $products->filter(
             fn (Product $product) => ($onHand[$product->id] ?? 0) <= $product->reorder_level
+        )->count();
+        $out = $products->filter(
+            fn (Product $product) => ($onHand[$product->id] ?? 0) <= 0
         )->count();
 
         $dealerBalance = Dealer::query()
@@ -43,6 +47,8 @@ class DashboardController extends Controller
             'weekTotal' => round(array_sum($series['values']), 2),
             'series' => $series,
             'lowStock' => $low,
+            'outOfStock' => $out,
+            'productCount' => $products->count(),
             'dealerBalance' => round($dealerBalance, 2),
             'activity' => $activity,
             'branchName' => $branchId

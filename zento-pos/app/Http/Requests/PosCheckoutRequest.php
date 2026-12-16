@@ -29,6 +29,8 @@ class PosCheckoutRequest extends FormRequest
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'client_ref' => ['nullable', 'string', 'max:64'],
+            'sold_at' => ['nullable', 'date'],
             'customer_id' => ['nullable', 'exists:customers,id'],
             'order_discount' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['required', 'in:cash,momo,card,split'],

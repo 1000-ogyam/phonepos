@@ -49,7 +49,7 @@
     <div class="mt-4">
         <div class="mb-2 flex items-center justify-between">
             <h2 class="text-sm font-medium">Recent movements</h2>
-            <a href="{{ route('inventory.movements', ['product' => $product->id]) }}" class="text-sm text-emerald-700">Full history</a>
+            <a href="{{ route('inventory.movements', ['product' => $product->id]) }}" class="text-sm text-navy-800">Full history</a>
         </div>
         @include('inventory.partials.movements-table', ['movements' => $movements, 'showProduct' => false])
     </div>

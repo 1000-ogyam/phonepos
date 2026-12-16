@@ -8,7 +8,10 @@ class StockInRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('inventory.manage') ?? false;
+        $user = $this->user();
+
+        return ($user?->hasPermission('inventory.manage') ?? false)
+            || ($user?->hasPermission('suppliers.manage') ?? false);
     }
 
     public function rules(): array

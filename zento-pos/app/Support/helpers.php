@@ -94,7 +94,7 @@ function status_tone(string $status): string
         'pending', 'in_transit', 'low_stock' => 'amber',
         'sold' => 'blue',
         'with_dealer', 'transferred' => 'indigo',
-        'returned', 'inactive' => 'slate',
+        'returned', 'returned_supplier', 'inactive' => 'slate',
         default => 'slate',
     };
 }
@@ -104,6 +104,7 @@ function status_label(string $status): string
     return match ($status) {
         'in_stock' => 'In stock',
         'with_dealer' => 'With dealer',
+        'returned_supplier' => 'Returned to supplier',
         'in_transit' => 'In transit',
         'paid_up' => 'Paid up',
         'low_stock' => 'Low stock',

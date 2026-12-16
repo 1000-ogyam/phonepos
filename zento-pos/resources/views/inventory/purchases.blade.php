@@ -1,8 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Stock in receipts')
 @section('content')
-    <x-page-header title="Stock in receipts" subtitle="Deliveries recorded from Stock in, with supplier and cost.">
-        <a href="{{ route('inventory.movements') }}" class="btn-secondary">Movements</a>
+    <x-page-header title="Purchases" subtitle="Each saved purchase adds the stock. A return later takes it back out.">
+        @if (auth()->user()->hasPermission('suppliers.manage'))
+            @include('suppliers.partials.purchase-dialog')
+            <a href="{{ route('suppliers.index') }}" class="btn-secondary">Suppliers</a>
+        @endif
+        <a href="{{ route('inventory.movements') }}" class="btn-secondary">Stock History</a>
         <a href="{{ route('inventory.index') }}" class="btn-secondary">Stock levels</a>
     </x-page-header>
     <form method="GET" data-live class="mb-4">
@@ -23,15 +27,21 @@
                 @forelse ($purchases as $purchase)
                     <tr class="border-t">
                         <td class="px-4 py-3">{{ $purchase->purchased_on?->format('d M Y') }}</td>
-                        <td class="px-4 py-3"><a href="{{ route('inventory.purchases.show', $purchase) }}" class="font-medium text-emerald-700">{{ $purchase->reference }}</a></td>
-                        <td class="px-4 py-3">{{ $purchase->supplier?->name ?? '—' }}</td>
+                        <td class="px-4 py-3"><a href="{{ route('inventory.purchases.show', $purchase) }}" class="font-medium text-navy-800">{{ $purchase->reference }}</a></td>
+                        <td class="px-4 py-3">
+                            @if ($purchase->supplier && auth()->user()->hasPermission('suppliers.view'))
+                                <a class="text-navy-800" href="{{ route('suppliers.show', $purchase->supplier) }}">{{ $purchase->supplier->name }}</a>
+                            @else
+                                {{ $purchase->supplier?->name ?? '—' }}
+                            @endif
+                        </td>
                         <td class="px-4 py-3">{{ $purchase->branch?->name }}</td>
                         <td class="num">{{ $purchase->items_count }}</td>
                         <td class="num">{{ money($purchase->total) }}</td>
                         <td class="px-4 py-3">{{ $purchase->user?->name }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No stock-in receipts yet. Use Stock in on Inventory to record a delivery.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No purchases yet. Record one to add stock.</td></tr>
                 @endforelse
             </tbody>
         </table>

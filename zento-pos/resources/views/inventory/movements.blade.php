@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Stock movements')
+@section('title', 'Stock History')
 @section('content')
-    <x-page-header title="Stock movements" subtitle="Every receipt, sale, adjustment, transfer, and dealer movement that changed stock.">
-        <a href="{{ route('inventory.index') }}" class="btn-secondary">Stock levels</a>
-        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">Stock in receipts</a>
+    <x-page-header title="Stock History" subtitle="Every receipt, sale, adjustment, transfer, and dealer movement that changed stock.">
+        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">Purchases</a>
     </x-page-header>
+    @include('inventory.partials.section-tabs', ['section' => 'history'])
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3">
         <x-card>
@@ -13,7 +13,7 @@
         </x-card>
         <x-card>
             <p class="text-sm text-slate-500">Units in</p>
-            <p class="mt-1 text-2xl font-bold tracking-tight text-emerald-700">{{ (int) $totals->qty_in }}</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-emerald-600">{{ (int) $totals->qty_in }}</p>
         </x-card>
         <x-card>
             <p class="text-sm text-slate-500">Units out</p>

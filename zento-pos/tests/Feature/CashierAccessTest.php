@@ -1,0 +1,154 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\User;
+use App\Services\SettingsRepository;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class CashierAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    public function test_a_cashier_can_sell_and_see_stock_but_cannot_change_records(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@zentopos.test')->first();
+
+        $this->actingAs($cashier)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Products')
+            ->assertSee('Out of stock');
+
+        $this->actingAs($cashier)->get(route('inventory.index'))
+            ->assertOk()
+            ->assertSee('Out of Stock')
+            ->assertSee('Remaining Stock')
+            ->assertDontSee('Record Movement');
+
+        $this->actingAs($cashier)->get(route('customers.index'))
+            ->assertOk()
+            ->assertSee('Customer Name')
+            ->assertDontSee('Add customer');
+
+        $this->actingAs($cashier)->post(route('customers.store'), [
+            'name' => 'Should not save',
+            'phone' => '0244000001',
+        ])->assertForbidden();
+
+        $this->actingAs($cashier)->post(route('cash.store'), [])->assertForbidden();
+        $this->actingAs($cashier)->get(route('momo.index'))->assertForbidden();
+        $this->actingAs($cashier)->post(route('inventory.stock-in.store'), [])->assertForbidden();
+
+        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $this->actingAs($manager)->get(route('cash.index'))->assertOk();
+        $this->actingAs($manager)->get(route('inventory.index'))->assertSee('Record Movement');
+    }
+
+    public function test_a_cashier_sale_stays_on_today_and_texts_the_admin_once(): void
+    {
+        Http::fake();
+
+        app(SettingsRepository::class)->setMany([
+            'sms_api_key' => 'test-key',
+            'sms_admin_phone' => '0244000000',
+            'sms_sender' => 'ProdeskPOS',
+        ]);
+
+        $cashier = User::query()->where('email', 'cashier@zentopos.test')->first();
+        $product = Product::query()->where('sku', 'ACC-CABLE')->first();
+        $payload = [
+            'items_json' => json_encode([[
+                'product_id' => $product->id,
+                'qty' => 1,
+                'unit_price' => 35,
+                'discount' => 0,
+            ]]),
+            'payment_method' => 'cash',
+            'tendered' => 35,
+            'client_ref' => 'till-1',
+            'sold_at' => now()->subDay()->toIso8601String(),
+        ];
+
+        $this->actingAs($cashier)->post(route('pos.checkout'), $payload)->assertRedirect();
+
+        $sale = Sale::query()->where('client_ref', 'till-1')->first();
+        $this->assertNotNull($sale);
+        $this->assertTrue($sale->sold_at->timezone('Africa/Accra')->isSameDay(now('Africa/Accra')));
+
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request) use ($sale) {
+            return $request->url() === 'https://sms.arkesel.com/api/v2/sms/send'
+                && $request->hasHeader('api-key', 'test-key')
+                && ($request['recipients'][0] ?? null) === '233244000000'
+                && ($request['sender'] ?? null) === 'ProdeskPOS'
+                && str_contains((string) $request['message'], $sale->receipt_no);
+        });
+
+        $this->actingAs($cashier)
+            ->post(route('pos.checkout'), $payload, ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('receipt_no', $sale->receipt_no);
+
+        $this->assertSame(1, Sale::query()->where('client_ref', 'till-1')->count());
+    }
+
+    public function test_a_sale_without_sms_settings_still_completes(): void
+    {
+        Http::fake();
+
+        $cashier = User::query()->where('email', 'cashier@zentopos.test')->first();
+        $product = Product::query()->where('sku', 'ACC-CABLE')->first();
+
+        $this->actingAs($cashier)->post(route('pos.checkout'), [
+            'items_json' => json_encode([[
+                'product_id' => $product->id,
+                'qty' => 1,
+                'unit_price' => 35,
+                'discount' => 0,
+            ]]),
+            'payment_method' => 'cash',
+            'tendered' => 35,
+        ])->assertRedirect();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_blank_api_key_keeps_the_saved_key_off_the_page(): void
+    {
+        $owner = User::query()->where('email', 'owner@zentopos.test')->first();
+        $payload = [
+            'business_name' => '1 Baron Phones',
+            'currency_code' => 'GHS',
+            'currency_symbol' => 'GH₵',
+            'tax_rate' => 0,
+            'receipt_paper' => '80mm',
+            'payment_methods' => ['cash', 'momo'],
+            'sms_admin_phone' => '0244000000',
+            'sms_sender' => 'Baron',
+            'sms_api_key' => 'secret-key',
+        ];
+
+        $this->actingAs($owner)->put(route('settings.update'), $payload)->assertRedirect();
+        $this->assertSame('secret-key', setting('sms_api_key'));
+
+        $payload['sms_api_key'] = '';
+        $this->actingAs($owner)->put(route('settings.update'), $payload)->assertRedirect();
+        $this->assertSame('secret-key', setting('sms_api_key'));
+        $this->assertSame('0244000000', setting('sms_admin_phone'));
+
+        $this->actingAs($owner)->get(route('settings.edit'))
+            ->assertOk()
+            ->assertSee('Sale texts (Arkesel)')
+            ->assertDontSee('secret-key');
+    }
+}

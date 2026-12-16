@@ -1,0 +1,32 @@
+@php
+    $label = $label ?? $type;
+    $canImport = $canImport ?? match ($type) {
+        'products' => auth()->user()->hasPermission('products.manage'),
+        'customers' => auth()->user()->hasPermission('customers.manage'),
+        'dealers' => auth()->user()->hasPermission('dealers.manage'),
+        default => true,
+    };
+    $needsBranch = $needsBranch ?? ($type !== 'products' && ! \App\Support\BranchContext::id());
+@endphp
+<a href="{{ route($type.'.export') }}" class="btn-secondary">Export</a>
+@if ($canImport)
+    <x-dialog title="Import {{ $label }}" name="import-{{ $type }}" :show="$errors->has('file') || $errors->has('branch')">
+        <x-slot:trigger>
+            <button type="button" class="btn-secondary" @click="open = true">Import</button>
+        </x-slot:trigger>
+        <form method="POST" action="{{ route($type.'.import') }}" enctype="multipart/form-data" class="space-y-3">
+            @csrf
+            <p class="text-sm text-slate-600">Upload a CSV. When the column names differ from the shop, you match them before anything is saved.</p>
+            @if ($needsBranch)
+                <p class="text-sm text-slate-600">Select a shop in the top bar first. Rows are saved to that shop.@if ($type === 'dealers') An owner can also include a Branch column.@endif</p>
+            @endif
+            @error('file')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
+            @error('branch')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
+            <input type="file" name="file" accept=".csv,text/csv,.txt" required class="block w-full text-sm">
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn-secondary" @click="open = false">Cancel</button>
+                <button class="btn-primary">Continue</button>
+            </div>
+        </form>
+    </x-dialog>
+@endif

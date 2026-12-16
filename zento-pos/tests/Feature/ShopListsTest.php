@@ -44,10 +44,12 @@ class ShopListsTest extends TestCase
             ->assertSee('Weekly');
 
         $this->actingAs($owner)
-            ->get(route('weekly.index', ['day' => 'monday', 'q' => 'cable']))
+            ->get(route('weekly.index', ['category' => \App\Models\Category::query()->where('name', 'Accessories')->value('id')]))
             ->assertOk()
             ->assertSee('Monday')
-            ->assertSee('Whole week');
+            ->assertSee('All categories')
+            ->assertSee('Receipt')
+            ->assertSee('Week total');
 
         $this->actingAs($owner)
             ->get(route('transfers.index'))
@@ -68,15 +70,21 @@ class ShopListsTest extends TestCase
         $imei = ProductUnit::query()->value('imei');
         $this->actingAs($manager)
             ->get(route('customers.index', ['q' => $imei]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Customer Name')
+            ->assertSee('IMEI')
+            ->assertSee('Balance Owed');
 
         $this->actingAs($owner)
             ->get(route('inventory.index'))
             ->assertOk()
-            ->assertSee('Stock value (cost)')
-            ->assertSee('Stock value (retail)')
-            ->assertSee('Out of stock')
-            ->assertSee('Total stock');
+            ->assertSee('Stock Value (Cost)')
+            ->assertSee('Stock Value (Retail)')
+            ->assertSee('Out of Stock')
+            ->assertSee('Total Stocked')
+            ->assertSee('Remaining Stock')
+            ->assertSee('Started with')
+            ->assertSee('Stock History');
 
         $this->actingAs($owner)
             ->get(route('products.index'))

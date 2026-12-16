@@ -2,13 +2,13 @@
 @section('title', 'POS')
 @section('body-class', 'pos-terminal')
 @section('content')
-    <header class="flex h-12 shrink-0 items-center gap-2 bg-emerald-600 px-3 text-white">
+    <header class="flex h-12 shrink-0 items-center gap-2 bg-navy-800 px-3 text-white">
         <a href="{{ route('dashboard') }}" class="rounded-md p-1 hover:bg-white/10" aria-label="Back to dashboard">
             <x-icon name="chevron-left" />
         </a>
         <div class="min-w-0">
             <p class="truncate text-sm font-semibold leading-tight">Point of sale</p>
-            <p class="truncate text-xs text-emerald-100">{{ $branchName ? 'Selling from '.$branchName : 'Choose a branch' }} · {{ now()->format('d M Y') }}</p>
+            <p class="truncate text-xs text-navy-100">{{ $branchName ? 'Selling from '.$branchName : 'Choose a branch' }} · {{ now()->format('d M Y') }}</p>
         </div>
         <div class="ml-auto flex items-center gap-1.5">
             <a href="{{ route('sales.index') }}" class="hidden rounded-md bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25 sm:inline">Receipts</a>
@@ -16,7 +16,7 @@
                 <form method="POST" action="{{ route('branch.switch') }}">
                     @csrf
                     <label for="pos-branch" class="sr-only">Branch</label>
-                    <select id="pos-branch" name="branch_id" class="max-w-[9rem] rounded-md border-0 bg-emerald-700 py-1 text-xs text-white focus:ring-white/40" onchange="this.form.submit()">
+                    <select id="pos-branch" name="branch_id" class="max-w-[9rem] rounded-md border-0 bg-navy-900 py-1 text-xs text-white focus:ring-white/40" onchange="this.form.submit()">
                         <option value="" @selected(! $branchId)>All branches</option>
                         @foreach ($switchBranches as $branch)
                             <option value="{{ $branch->id }}" @selected((int) $branchId === (int) $branch->id)>{{ $branch->name }}</option>
@@ -34,8 +34,8 @@
             </x-card>
         </div>
     @else
-        <div class="flex min-h-0 flex-1 flex-col" x-data="posScreen(@js(['customers' => $customers, 'catalog' => $catalog, 'taxRate' => $taxRate, 'searchUrl' => route('pos.search'), 'customerUrl' => route('pos.customers'), 'branchId' => $branchId]))" x-init="loadHolds(); $nextTick(() => $refs.search.focus())">
-        <form method="POST" action="{{ route('pos.checkout') }}" class="grid min-h-0 flex-1 grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-2 overflow-hidden p-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1" @submit.prevent="completeSale($event)">
+        <div class="flex min-h-0 flex-1 flex-col" x-data="posScreen(@js(['customers' => $customers, 'catalog' => $catalog, 'taxRate' => $taxRate, 'searchUrl' => route('pos.search'), 'customerUrl' => route('pos.customers'), 'checkoutUrl' => route('pos.checkout'), 'branchId' => $branchId]))" x-init="loadHolds(); pending = offlineQueue().length; window.addEventListener('online', () => flushOffline()); flushOffline(); $nextTick(() => $refs.search.focus())">
+        <form method="POST" action="{{ route('pos.checkout') }}" x-ref="checkout" class="grid min-h-0 flex-1 grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-2 overflow-hidden p-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1" @submit.prevent="completeSale($event)">
             @csrf
             <input type="hidden" name="items_json" x-ref="items">
             <div class="flex min-h-0 min-w-0 flex-col overflow-hidden">
@@ -43,27 +43,31 @@
                 <div class="shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
                     <div class="flex items-center gap-2">
                         <label for="pos-search" class="sr-only">Search products or SKU</label>
-                        <input id="pos-search" x-ref="search" x-model="query" @input="onQuery" @keydown.enter.prevent="searchNow" type="search" autocomplete="off" placeholder="Search products or SKU..." class="block h-9 w-full rounded-lg border-slate-200 text-sm shadow-none focus:border-emerald-500 focus:ring-emerald-500">
+                        <input id="pos-search" x-ref="search" x-model="query" @input="onQuery" @keydown.enter.prevent="searchNow" type="search" autocomplete="off" placeholder="Search products or SKU..." class="block h-9 w-full rounded-lg border-slate-200 text-sm shadow-none focus:border-navy-700 focus:ring-navy-700">
                         <button type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100" x-show="query" @click="query = ''; results = []; page = 1" aria-label="Clear search">×</button>
                         <div class="flex shrink-0 rounded-xl bg-slate-100 p-1" role="group" aria-label="Product layout">
-                            <button type="button" class="rounded-lg p-1.5" :class="view === 'grid' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'" @click="setView('grid')" aria-label="Grid">
+                            <button type="button" class="rounded-lg p-1.5" :class="view === 'grid' ? 'bg-white text-navy-800 shadow-sm' : 'text-slate-500'" @click="setView('grid')" aria-label="Grid">
                                 <x-icon name="grid" />
                             </button>
-                            <button type="button" class="rounded-lg p-1.5" :class="view === 'list' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'" @click="setView('list')" aria-label="List">
+                            <button type="button" class="rounded-lg p-1.5" :class="view === 'list' ? 'bg-white text-navy-800 shadow-sm' : 'text-slate-500'" @click="setView('list')" aria-label="List">
                                 <x-icon name="list" />
                             </button>
                         </div>
                     </div>
                     <div class="mt-1.5 flex gap-1 overflow-x-auto" role="tablist" aria-label="Categories">
-                        <button type="button" role="tab" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold" :class="category === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" :aria-selected="category === 'all'" @click="setCategory('all')">All</button>
+                        <button type="button" role="tab" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold" :class="category === 'all' ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" :aria-selected="category === 'all'" @click="setCategory('all')">All</button>
                         <template x-for="row in categories" :key="row.name">
-                            <button type="button" role="tab" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold" :class="category === row.name ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" :aria-selected="category === row.name" @click="setCategory(row.name)">
+                            <button type="button" role="tab" class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold" :class="category === row.name ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" :aria-selected="category === row.name" @click="setCategory(row.name)">
                                 <span x-text="row.name"></span>
                                 <span class="ml-1 opacity-70" x-text="row.count"></span>
                             </button>
                         </template>
                     </div>
-                    <p class="mt-2 px-1 text-sm text-rose-600" x-show="message" x-text="message"></p>
+                    <p class="mt-2 px-1 text-sm" :class="messageTone === 'ok' ? 'text-navy-800' : 'text-rose-600'" x-show="message" x-text="message"></p>
+                    <p class="mt-2 px-1 text-sm text-amber-800" x-show="pending" x-cloak>
+                        <span x-text="pending"></span> sale<span x-show="pending !== 1">s</span> saved on this till.
+                        <button type="button" class="font-semibold text-navy-800" @click="flushOffline(true)">Send now</button>
+                    </p>
                     <div class="mt-2" x-show="picker" x-cloak>
                         <div class="mb-2 flex items-center justify-between gap-2 px-1">
                             <p class="text-sm font-medium text-slate-800">Choose an IMEI · <span x-text="picker?.name"></span></p>
@@ -71,7 +75,7 @@
                         </div>
                         <div class="grid max-h-36 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
                             <template x-for="unit in (picker?.units || [])" :key="unit.id">
-                                <button type="button" class="rounded-lg bg-emerald-50 px-2 py-1.5 text-left font-mono text-xs text-emerald-900 ring-1 ring-emerald-100" @click="addUnit(picker, unit)" x-text="unit.imei"></button>
+                                <button type="button" class="rounded-lg bg-navy-50 px-2 py-1.5 text-left font-mono text-xs text-navy-900 ring-1 ring-navy-100" @click="addUnit(picker, unit)" x-text="unit.imei"></button>
                             </template>
                         </div>
                     </div>
@@ -82,7 +86,7 @@
                                     <p class="truncate text-sm font-medium" x-text="item.name"></p>
                                     <p class="truncate text-xs text-slate-500"><span x-text="item.sku"></span><span x-show="item.imei"> · <span x-text="item.imei"></span></span></p>
                                 </div>
-                                <button type="button" class="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-sm text-white disabled:opacity-40" :disabled="!item.available" @click="add(item)">Add</button>
+                                <button type="button" class="shrink-0 rounded-lg bg-navy-800 px-2.5 py-1 text-sm text-white disabled:opacity-40" :disabled="!item.available" @click="add(item)">Add</button>
                             </li>
                         </template>
                     </ul>
@@ -90,25 +94,25 @@
 
                 <div x-show="view === 'grid'" class="pos-catalog mt-2 grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
                     <template x-for="item in pageItems" :key="item.product_id">
-                        <button type="button" class="relative flex flex-col rounded-xl bg-white p-2 text-left shadow-sm ring-1 disabled:opacity-50" :class="inCart(item) ? 'ring-emerald-500' : 'ring-slate-200/80'" :disabled="item.on_hand < 1" @click="addCatalog(item)">
+                        <button type="button" class="relative flex flex-col rounded-xl bg-white p-2 text-left shadow-sm ring-1 disabled:opacity-50" :class="inCart(item) ? 'ring-navy-600' : 'ring-slate-200/80'" :disabled="item.on_hand < 1" @click="addCatalog(item)">
                             <span class="absolute right-2 top-2 z-10 min-w-[1.25rem] rounded-full px-1.5 text-center text-xs font-semibold leading-5" :class="item.on_hand < 1 ? 'bg-rose-600 text-white' : 'bg-white text-slate-700 shadow-sm'" x-text="item.on_hand"></span>
                             <img x-show="item.image" :src="item.image || ''" alt="" class="h-14 w-full rounded-lg object-cover">
-                            <span x-show="!item.image" class="flex h-14 items-center justify-center rounded-lg bg-emerald-50 text-base font-bold text-emerald-700" x-text="(item.name || '?').slice(0, 1)"></span>
+                            <span x-show="!item.image" class="flex h-14 items-center justify-center rounded-lg bg-navy-50 text-base font-bold text-navy-800" x-text="(item.name || '?').slice(0, 1)"></span>
                             <span class="mt-1.5 truncate text-sm font-semibold leading-tight text-slate-900" x-text="item.name"></span>
                             <span class="truncate text-xs leading-tight text-slate-400" x-text="item.sku"></span>
-                            <span class="mt-0.5 text-sm font-bold leading-tight text-emerald-700" x-text="money(item.unit_price)"></span>
+                            <span class="mt-0.5 text-sm font-bold leading-tight text-navy-800" x-text="money(item.unit_price)"></span>
                         </button>
                     </template>
                 </div>
                 <div x-show="view === 'list'" x-cloak class="pos-catalog mt-2 min-h-0 flex-1 overflow-y-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70">
                     <template x-for="item in pageItems" :key="'list-' + item.product_id">
-                        <button type="button" class="flex w-full items-center gap-2 border-t border-slate-100 px-2 py-1 text-left first:border-t-0 hover:bg-emerald-50/40 disabled:opacity-45" :disabled="item.on_hand < 1" @click="addCatalog(item)">
+                        <button type="button" class="flex w-full items-center gap-2 border-t border-slate-100 px-2 py-1 text-left first:border-t-0 hover:bg-navy-50/40 disabled:opacity-45" :disabled="item.on_hand < 1" @click="addCatalog(item)">
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-semibold" x-text="item.name"></span>
                                 <span class="block truncate text-xs text-slate-400" x-text="item.sku"></span>
                             </span>
                             <span class="text-xs font-semibold" :class="item.on_hand < 1 ? 'text-rose-600' : 'text-slate-500'" x-text="item.on_hand"></span>
-                            <span class="w-24 text-right text-sm font-bold text-emerald-700" x-text="money(item.unit_price)"></span>
+                            <span class="w-24 text-right text-sm font-bold text-navy-800" x-text="money(item.unit_price)"></span>
                         </button>
                     </template>
                 </div>
@@ -118,7 +122,7 @@
                     <div class="flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200/70">
                         <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-slate-600 disabled:opacity-40" :disabled="currentPage <= 1" @click="page = currentPage - 1">Previous</button>
                         <span class="px-2 text-xs font-medium text-slate-500" x-text="currentPage + ' / ' + pageCount"></span>
-                        <button type="button" class="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40" :disabled="currentPage >= pageCount" @click="page = currentPage + 1">Next</button>
+                        <button type="button" class="rounded-full bg-navy-800 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40" :disabled="currentPage >= pageCount" @click="page = currentPage + 1">Next</button>
                     </div>
                 </div>
             </div>
@@ -129,7 +133,7 @@
                         <h2 class="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                             <x-icon name="cart" />
                             Shopping cart
-                            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700" x-show="cart.length" x-text="cart.length"></span>
+                            <span class="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-semibold text-navy-800" x-show="cart.length" x-text="cart.length"></span>
                         </h2>
                         <button type="button" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-200" @click="holdsOpen = !holdsOpen">
                             Hold orders <span x-show="holds.length" x-text="'(' + holds.length + ')'"></span>
@@ -139,13 +143,13 @@
                         <p class="text-xs text-slate-500" x-show="holds.length === 0">No held sales.</p>
                         <template x-for="held in holds" :key="held.id">
                             <div class="mt-1 flex items-center justify-between gap-2 text-sm">
-                                <button type="button" class="min-w-0 truncate text-left text-emerald-700" @click="resumeHold(held.id)" x-text="held.lines + (held.lines === 1 ? ' line' : ' lines') + ' · ' + money(held.total)"></button>
+                                <button type="button" class="min-w-0 truncate text-left text-navy-800" @click="resumeHold(held.id)" x-text="held.lines + (held.lines === 1 ? ' line' : ' lines') + ' · ' + money(held.total)"></button>
                                 <button type="button" class="text-xs text-rose-600" @click="dropHold(held.id)">Drop</button>
                             </div>
                         </template>
                     </div>
                     <label class="mt-1.5 block shrink-0 text-xs font-medium text-slate-500" for="customer-search">Customer</label>
-                    <input id="customer-search" type="search" placeholder="Name or phone..." class="mt-0.5 w-full shrink-0 rounded-md border-slate-200 text-xs focus:border-emerald-500 focus:ring-emerald-500" @input="searchCustomers($event.target.value)">
+                    <input id="customer-search" type="search" placeholder="Name or phone..." class="mt-0.5 w-full shrink-0 rounded-md border-slate-200 text-xs focus:border-navy-700 focus:ring-navy-700" @input="searchCustomers($event.target.value)">
                     <select id="customer_id" name="customer_id" class="mt-1 w-full shrink-0 rounded-md border-slate-200 text-xs" x-model="customerId">
                         <option value="">Walk-in</option>
                         <template x-for="customer in customers" :key="customer.id">
@@ -184,9 +188,9 @@
                         </template>
                     </ul>
 
-                    <div class="mt-1.5 flex shrink-0 items-center justify-between rounded-lg bg-emerald-50 px-2 py-1">
-                        <span class="text-xs font-medium text-emerald-800">Total</span>
-                        <span class="text-base font-bold text-emerald-900" x-text="money(total)"></span>
+                    <div class="mt-1.5 flex shrink-0 items-center justify-between rounded-lg bg-navy-50 px-2 py-1">
+                        <span class="text-xs font-medium text-navy-800">Total</span>
+                        <span class="text-base font-bold text-navy-900" x-text="money(total)"></span>
                     </div>
                     <div class="mt-1 shrink-0 space-y-0.5 text-xs text-slate-500">
                         <div class="flex justify-between"><span>Subtotal</span><span x-text="money(subtotal)"></span></div>
@@ -198,7 +202,7 @@
 
                     <div class="mt-1.5 grid shrink-0 grid-cols-3 gap-1">
                         @foreach ($methods as $method)
-                            <label class="flex cursor-pointer items-center justify-center rounded-md px-1 py-2 text-xs font-semibold" :class="paymentMethod === '{{ $method }}' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'">
+                            <label class="flex cursor-pointer items-center justify-center rounded-md px-1 py-2 text-xs font-semibold" :class="paymentMethod === '{{ $method }}' ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-700'">
                                 <input type="radio" class="sr-only" name="payment_method" value="{{ $method }}" x-model="paymentMethod">
                                 {{ ucfirst($method) }}
                             </label>
@@ -211,7 +215,7 @@
                         <label class="text-xs text-slate-500">Amount received
                             <input type="number" name="tendered" min="0" step="0.01" class="mt-0.5 w-full rounded-md border-slate-200 text-xs" x-model="tendered">
                         </label>
-                        <p class="text-xs text-emerald-700" x-show="change > 0">Change <span x-text="money(change)"></span></p>
+                        <p class="text-xs text-navy-800" x-show="change > 0">Change <span x-text="money(change)"></span></p>
                         <input type="text" name="reference" placeholder="Reference" class="mt-1 w-full rounded-md border-slate-200 text-xs">
                     </div>
                     <div class="mt-2 space-y-2" x-show="paymentMethod === 'split'" x-cloak>
@@ -230,7 +234,7 @@
                     <input type="text" name="notes" placeholder="Note" class="mt-1 w-full shrink-0 rounded-md border-slate-200 text-xs">
                     <div class="mt-1.5 grid shrink-0 grid-cols-2 gap-1.5">
                         <button type="button" class="rounded-lg bg-amber-500 py-2 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-40" :disabled="cart.length === 0" @click="holdCart()">Hold</button>
-                        <button type="submit" class="rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60" :disabled="busy">Complete sale</button>
+                        <button type="submit" class="rounded-lg bg-navy-800 py-2 text-sm font-semibold text-white hover:bg-navy-900 disabled:opacity-60" :disabled="busy">Complete sale</button>
                     </div>
                 </div>
             </div>
@@ -239,7 +243,7 @@
             <div class="my-4 w-full max-w-sm">
                 <div class="no-print mb-2 flex justify-end gap-2">
                     <button type="button" class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm" @click="window.print()">Print</button>
-                    <button type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white" @click="closeReceipt()">New sale</button>
+                    <button type="button" class="rounded-lg bg-navy-800 px-3 py-1.5 text-xs font-semibold text-white" @click="closeReceipt()">New sale</button>
                 </div>
                 <div class="receipt-sheet rounded-xl bg-white px-4 py-5 shadow-lg" x-html="receiptHtml"></div>
             </div>
@@ -264,6 +268,10 @@ function posScreen(config) {
         holds: [],
         holdsOpen: false,
         busy: false,
+        pending: 0,
+        flushing: false,
+        messageTone: 'bad',
+        offlineKey: 'zento.pos.offline.' + (config.branchId || 'none'),
         receiptOpen: false,
         receiptHtml: '',
         holdKey: 'zento.pos.holds.' + (config.branchId || 'none'),
@@ -490,9 +498,115 @@ function posScreen(config) {
             this.receiptHtml = '';
             this.$nextTick(() => this.$refs.search?.focus());
         },
+        offlineQueue() {
+            try { return JSON.parse(localStorage.getItem(this.offlineKey) || '[]'); }
+            catch (error) { return []; }
+        },
+        saveOffline(rows) {
+            localStorage.setItem(this.offlineKey, JSON.stringify(rows));
+            this.pending = rows.length;
+        },
+        newClientRef() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return 'off-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+        },
+        hiddenField(form, name, value) {
+            let field = form.querySelector('[name="' + name + '"]');
+            if (!field) {
+                field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = name;
+                form.appendChild(field);
+            }
+            field.value = value;
+            return field;
+        },
+        parkSale(form, clientRef) {
+            const entries = {};
+            new FormData(form).forEach((value, key) => {
+                if (typeof value === 'string' && key !== '_token') entries[key] = value;
+            });
+            entries.client_ref = clientRef;
+            entries.sold_at = new Date().toISOString();
+            const rows = this.offlineQueue().filter((row) => row.clientRef !== clientRef);
+            rows.push({ clientRef, entries });
+            this.saveOffline(rows);
+            this.applySoldStock();
+            this.cart = [];
+            this.orderDiscount = 0;
+            this.tendered = '';
+            this.customerId = '';
+            this.messageTone = 'ok';
+            this.message = 'Saved on this till. It will reach the shop when the connection returns, and the admin will get a text then.';
+        },
+        async flushOffline(manual) {
+            if (this.flushing) return;
+            let rows = this.offlineQueue();
+            if (manual) {
+                rows = rows.map((row) => ({ clientRef: row.clientRef, entries: row.entries }));
+                this.saveOffline(rows);
+            }
+            this.pending = rows.length;
+            if (!rows.length || !navigator.onLine) return;
+            this.flushing = true;
+            const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const left = [];
+            let stopped = false;
+            for (const row of rows) {
+                if (stopped || row.error) {
+                    left.push(row);
+                    continue;
+                }
+                const body = new FormData();
+                Object.entries(row.entries || {}).forEach(([key, value]) => body.append(key, value));
+                body.append('_token', token);
+                try {
+                    const response = await fetch(config.checkoutUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body,
+                    });
+                    if (response.status === 419) {
+                        left.push(row);
+                        this.messageTone = 'bad';
+                        this.message = 'Sign in again to send the saved sales.';
+                        stopped = true;
+                        continue;
+                    }
+                    if (!response.ok) {
+                        let data = {};
+                        try { data = await response.json(); } catch (error) { data = {}; }
+                        const errors = data.errors ? Object.values(data.errors).flat() : [];
+                        row.error = errors[0] || data.message || 'This saved sale was refused.';
+                        left.push(row);
+                        continue;
+                    }
+                } catch (error) {
+                    left.push(row);
+                    stopped = true;
+                }
+            }
+            this.saveOffline(left);
+            this.flushing = false;
+            const failed = left.find((row) => row.error);
+            if (failed) {
+                this.messageTone = 'bad';
+                this.message = failed.error;
+            } else if (!left.length && rows.length) {
+                this.messageTone = 'ok';
+                this.message = 'Saved sales were sent.';
+            }
+        },
         async completeSale(event) {
             if (this.busy) return;
             if (this.cart.length === 0) {
+                this.messageTone = 'bad';
                 this.message = 'Add at least one item.';
                 return;
             }
@@ -504,6 +618,13 @@ function posScreen(config) {
                 unit_price: line.unit_price,
                 discount: line.discount || 0,
             })));
+            const clientRef = this.newClientRef();
+            this.hiddenField(event.target, 'client_ref', clientRef);
+            this.hiddenField(event.target, 'sold_at', new Date().toISOString());
+            if (!navigator.onLine) {
+                this.parkSale(event.target, clientRef);
+                return;
+            }
             this.busy = true;
             try {
                 const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -520,6 +641,7 @@ function posScreen(config) {
                 try { data = await response.json(); } catch (error) { data = {}; }
                 if (!response.ok) {
                     const errors = data.errors ? Object.values(data.errors).flat() : [];
+                    this.messageTone = 'bad';
                     this.message = errors[0] || data.message || 'The sale could not be completed.';
                     return;
                 }
@@ -532,7 +654,7 @@ function posScreen(config) {
                 this.receiptOpen = true;
                 this.$nextTick(() => setTimeout(() => window.print(), 250));
             } catch (error) {
-                this.message = 'The sale could not be completed.';
+                this.parkSale(event.target, clientRef);
             } finally {
                 this.busy = false;
             }

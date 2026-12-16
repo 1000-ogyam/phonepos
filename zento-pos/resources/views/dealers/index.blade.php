@@ -2,6 +2,7 @@
 @section('title', 'Dealers')
 @section('content')
     <x-page-header title="Dealers" subtitle="Phones out on credit. Balance is the value still with the dealer, minus payments.">
+        @include('exchange.actions', ['type' => 'dealers', 'label' => 'dealers'])
         @if (auth()->user()->hasPermission('dealers.manage'))
             <x-dialog title="Add dealer" name="dealer-create" :show="old('_modal') === 'dealer-create'">
                 <x-slot:trigger>
@@ -39,14 +40,14 @@
                         </td>
                         <td class="actions">
                             @if (auth()->user()->hasPermission('dealers.manage'))
-                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
+                                <button type="button" class="text-navy-800" @click="$dispatch('dialog-open', 'dealer-{{ $dealer->id }}')">Edit</button>
                                 <form method="POST" action="{{ route('dealers.destroy', $dealer) }}" class="inline" data-confirm="Delete {{ $dealer->name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="text-rose-700">Delete</button>
                                 </form>
                             @endif
-                            <a class="text-emerald-700" href="{{ route('dealers.show', $dealer) }}">Open</a>
+                            <a class="text-navy-800" href="{{ route('dealers.show', $dealer) }}">Open</a>
                         </td>
                     </tr>
                 @empty

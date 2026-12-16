@@ -40,7 +40,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <h2>Sell from the terminal</h2>
                 @if ($can('pos.access'))
-                    <a href="{{ route('pos.index') }}" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Open POS</a>
+                    <a href="{{ route('pos.index') }}" class="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-semibold text-navy-800">Open POS</a>
                 @endif
             </div>
             <ol class="list-decimal">
@@ -51,6 +51,8 @@
                 <li>Type at least eight digits of an IMEI in the search to find that handset. A full IMEI drops it straight into the cart.</li>
                 <li>Leave the customer as Walk-in, or search a name or phone and pick them.</li>
                 <li>Choose Cash, MoMo, or Card. Split is for two methods on one sale. For cash, type the amount received and the change appears.</li>
+                <li>If the connection drops, Complete sale keeps the sale on this till and sends it when the shop is back online. The admin gets a text when that sale is saved.</li>
+                <li>A cashier can sell and can see how many products are left, including what is out of stock. Changing products, customers, expenses, stock, and past dates is for the owner and the manager. A cashier sale is always dated today.</li>
             </ol>
         </section>
 
@@ -68,12 +70,13 @@
         <section class="guide-panel" role="tabpanel" x-show="tab === 'customer'" x-cloak>
             <div class="flex flex-wrap items-center gap-2">
                 <h2>Customers</h2>
-                @if ($can('customers.manage'))
-                    <a href="{{ route('customers.index') }}" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Open customers</a>
+                @if ($can('customers.view'))
+                    <a href="{{ route('customers.index') }}" class="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-semibold text-navy-800">Open customers</a>
                 @endif
             </div>
             <ol class="list-decimal">
-                <li>Add a customer from the Customers page. The form opens on the list.</li>
+                <li>Add a customer from the Customers page. The list shows each purchase: the phone, IMEI, whether it was straight or installment, the amount, and what they still owe.</li>
+                <li>Export downloads the list. Import reads a CSV back into the shop selected in the top bar. If the column names differ, match them first. The same phone updates that customer.</li>
                 <li>Search by name, phone, email, receipt number, or an IMEI from one of their sales. A walk-in sale has no customer, so that IMEI will not find a person.</li>
                 <li>On the terminal, search that name or phone before you take payment.</li>
                 <li>A named customer can pay less than the total and leave a balance. A walk-in cannot.</li>
@@ -85,7 +88,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <h2>Find a phone by IMEI</h2>
                 @if ($can('imei.view'))
-                    <a href="{{ route('imei.index') }}" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">IMEI lookup</a>
+                    <a href="{{ route('imei.index') }}" class="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-semibold text-navy-800">IMEI lookup</a>
                 @endif
             </div>
             <ol class="list-decimal">
@@ -101,11 +104,13 @@
             <h2>Products and stock</h2>
             <ol class="list-decimal">
                 <li>On Products, choose Add product. Give it a name, category, cost, and selling price. Profit on that list is the selling price minus the cost.</li>
+                <li>Export downloads the product list. Import reads a CSV back in. If the column names differ, match them before the rows are saved. A matching SKU updates that product.</li>
                 <li>Phones are tracked by IMEI. Cables, cases, and other accessories are tracked by quantity. That choice locks after the first stock movement.</li>
                 <li>Delete a product only when none are still on hand. Delete a dealer only when they are not still holding phones.</li>
-                <li>Inventory shows on hand, sold, total stock, cost value, retail value, low stock, and out of stock. Filter by category when you want one group.</li>
-                <li>Stock in records a delivery. Adjust only corrects a quantity count.</li>
-                <li>Open Movements for every stock change, and Receipts for each delivery with its cost.</li>
+                <li>Inventory shows Total Stocked, Total Sold, Remaining Stock, Stock Value (Cost), Stock Value (Retail), Low Stock Items, and Out of Stock. Phones, Accessories, or All limits the figures.</li>
+                <li>Record Movement adds stock. Adjust only corrects a quantity count. Started with is Remaining Stock plus what has been sold.</li>
+                <li>Suppliers keeps who you buy from. A purchase adds the stock and the amount owed. A return sends goods back and reduces both the stock and the balance. Payments reduce what the shop still owes.</li>
+                <li>Stock History lists every stock change. Receipts lists each delivery with its cost.</li>
                 @if ($can('transfers.manage'))
                     <li>Stock transfer sends several products at once. Stock leaves the source shop and arrives at the other shop in the same step.</li>
                 @else
@@ -119,7 +124,8 @@
             <ol class="list-decimal">
                 <li>Momo &amp; Cash is the drawer for the shop. Filter it by day, week, month, year, or all time, and search the entries.</li>
                 <li>Momo Sales lists the mobile-money receipts so you can match them to the wallet.</li>
-                <li>Expenses are shop costs such as rent, transport, and data. They reduce the net figure on the dashboard.</li>
+                <li>Expenses are shop costs such as rent, transport, and data. They reduce the net figure on the dashboard. Export and Import use a CSV. An import adds expense rows for the selected shop.</li>
+                <li>Export downloads the dealer list. A manager can import a CSV, and a dealer with the same name in that shop is updated.</li>
                 @if ($can('dealers.view'))
                     <li>Open a dealer to record phones supplied to them and the payments they send back. The balance is what they still owe.</li>
                 @endif
@@ -130,7 +136,7 @@
             <h2>Close the day</h2>
             <ol class="list-decimal">
                 <li>The dashboard shows today’s sales, profit, expenses, and the last seven days. Recent activity shows five lines at a time.</li>
-                <li>Reports can be limited to one category. The weekly report can be limited to one weekday. Profit summary includes revenue as well as profit.</li>
+                <li>Reports can be limited to one category. On the weekly report, open a day to see only that day’s sales, and use the category filter to limit the figures. Profit summary includes revenue as well as profit.</li>
                 <li>Activity lists who signed in and what they changed. Each name shows their role.</li>
                 <li>Settings is for the owner: shop name, logo, address, phone, receipt footer, tax, and branches. The name and phone print on every receipt.</li>
                 @if ($user?->isOwner())

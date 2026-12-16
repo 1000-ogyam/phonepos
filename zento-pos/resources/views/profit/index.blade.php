@@ -29,8 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
         data: {
             labels: @json($rows->pluck('label')),
             datasets: [
-                { label: 'Revenue', data: @json($rows->pluck('revenue')), backgroundColor: '#34d399' },
-                { label: 'Gross', data: @json($rows->pluck('gross_profit')), backgroundColor: '#059669' },
+                { label: 'Revenue', data: @json($rows->pluck('revenue')), backgroundColor: '#5d86b8' },
+                { label: 'Gross', data: @json($rows->pluck('gross_profit')), backgroundColor: '#16345c' },
                 { label: 'Expenses', data: @json($rows->pluck('expenses')), backgroundColor: '#E8A317' },
                 { label: 'Net', data: @json($rows->pluck('net_profit')), backgroundColor: '#0F766E' },
             ],

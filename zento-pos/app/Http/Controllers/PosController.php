@@ -7,6 +7,8 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductUnit;
+use App\Models\Sale;
+use App\Services\ArkeselSms;
 use App\Services\SaleService;
 use App\Services\StockService;
 use App\Support\BranchContext;
@@ -155,6 +157,17 @@ class PosController extends Controller
     public function checkout(PosCheckoutRequest $request, SaleService $sales): RedirectResponse|JsonResponse
     {
         $sale = $sales->checkout($request->user(), BranchContext::requiredId(), $request->validated());
+
+        if ($sale->wasRecentlyCreated) {
+            $saleId = $sale->id;
+            dispatch(function () use ($saleId) {
+                $saved = Sale::query()->find($saleId);
+
+                if ($saved) {
+                    app(ArkeselSms::class)->notifySale($saved);
+                }
+            })->afterResponse();
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

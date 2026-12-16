@@ -64,7 +64,7 @@
                         <span class="flex items-center gap-2">
                             <x-badge :tone="status_tone($item->status)">{{ status_label($item->status) }}</x-badge>
                             @if ($canManage && $item->status === 'with_dealer')
-                                <form method="POST" action="{{ route('dealers.items.return', [$dealer, $item]) }}" data-confirm="Return this phone to shop stock?">@csrf<button class="text-emerald-700">Return</button></form>
+                                <form method="POST" action="{{ route('dealers.items.return', [$dealer, $item]) }}" data-confirm="Return this phone to shop stock?">@csrf<button class="text-navy-800">Return</button></form>
                             @endif
                         </span>
                     </li>

@@ -8,15 +8,15 @@
         @csrf
         <div>
             <label for="email" class="mb-1 block text-sm font-medium text-slate-800">Email</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus class="h-11 w-full rounded-lg border border-[#E4E7EC] bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus class="h-11 w-full rounded-lg border border-[#E4E7EC] bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-navy-700 focus:ring-navy-700">
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
-        <button type="submit" class="h-[46px] w-full rounded-lg bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+        <button type="submit" class="h-[46px] w-full rounded-lg bg-navy-800 text-base font-semibold text-white hover:bg-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700 focus:ring-offset-2">
             Email reset link
         </button>
     </form>
 
     <p class="mt-4 text-sm">
-        <a href="{{ route('login') }}" class="font-semibold text-emerald-700 hover:text-emerald-800">Back to sign in</a>
+        <a href="{{ route('login') }}" class="font-semibold text-navy-800 hover:text-navy-800">Back to sign in</a>
     </p>
 </x-guest-layout>

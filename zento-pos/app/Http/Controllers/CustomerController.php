@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CustomerPaymentRequest;
 use App\Http\Requests\CustomerRequest;
 use App\Models\Customer;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Services\ActivityLogger;
 use App\Services\SaleService;
 use App\Support\BranchContext;
@@ -19,7 +21,7 @@ class CustomerController extends Controller
         $search = trim((string) $request->query('q', ''));
         $digits = normalize_imei($search);
         $customers = Customer::query()
-            ->with('branch')
+            ->with(['branch', 'sales.items.product', 'sales.items.unit', 'payments'])
             ->forBranch()
             ->when($search !== '', function ($query) use ($search, $digits) {
                 $query->where(function ($inner) use ($search, $digits) {
@@ -44,6 +46,7 @@ class CustomerController extends Controller
 
         return view('customers.index', [
             'customers' => $customers,
+            'rows' => $this->ledger($customers->getCollection()),
             'search' => $search,
             'needsBranch' => BranchContext::id() === null,
         ]);
@@ -120,6 +123,50 @@ class CustomerController extends Controller
         );
 
         return back()->with('success', 'Payment recorded.');
+    }
+
+    private function ledger($customers)
+    {
+        return $customers->flatMap(function (Customer $customer) {
+            $spent = round((float) $customer->sales->sum(fn (Sale $sale) => (float) $sale->total), 2);
+            $paid = round((float) $customer->payments->sum(fn ($payment) => (float) $payment->amount), 2);
+            $balance = round($spent - $paid, 2);
+            $lines = $customer->sales->flatMap(function (Sale $sale) use ($customer, $spent, $balance) {
+                return $sale->items->map(fn (SaleItem $item) => [
+                    'customer' => $customer,
+                    'phone' => $item->product?->name ?: ($item->description ?: 'Item'),
+                    'imei' => $item->imei,
+                    'description' => $this->dealType($sale, $item),
+                    'amount' => (float) $item->total,
+                    'spent' => $spent,
+                    'balance' => $balance,
+                ]);
+            });
+
+            if ($lines->isNotEmpty()) {
+                return $lines;
+            }
+
+            return [[
+                'customer' => $customer,
+                'phone' => null,
+                'imei' => null,
+                'description' => null,
+                'amount' => null,
+                'spent' => $spent,
+                'balance' => $balance,
+            ]];
+        });
+    }
+
+    private function dealType(Sale $sale, SaleItem $item): string
+    {
+        $unit = $item->unit;
+        if ($unit && ($unit->dealer_id || $unit->status === 'with_dealer')) {
+            return 'Dealer';
+        }
+
+        return $sale->balanceDue() > 0.009 ? 'Installment' : 'Straight';
     }
 
     private function guard(Customer $customer): void

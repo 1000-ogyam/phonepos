@@ -9,16 +9,16 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Purchase;
-use App\Models\PurchaseItem;
+use App\Models\PurchaseReturnItem;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\ActivityLogger;
+use App\Services\PurchaseService;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InventoryController extends Controller
@@ -103,7 +103,7 @@ class InventoryController extends Controller
             'categories' => Category::query()->orderBy('name')->get(),
             'catalog' => Product::query()->where('is_active', true)->orderBy('name')->get(),
             'quantityProducts' => Product::query()->where('is_active', true)->where('track_type', 'quantity')->orderBy('name')->get(),
-            'suppliers' => Supplier::query()->orderBy('name')->get(),
+            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
             'needsBranch' => $branchId === null,
             'unitsOnHand' => (int) $onHand->sum('qty'),
             'soldUnits' => (int) $stats->sum('sold'),
@@ -202,7 +202,7 @@ class InventoryController extends Controller
             abort(404);
         }
 
-        $purchase->load(['supplier', 'user', 'branch', 'items.product']);
+        $purchase->load(['supplier', 'user', 'branch', 'items.product', 'returns' => fn ($query) => $query->latest('id')]);
         $imeis = StockMovement::query()
             ->with('unit')
             ->where('reference_type', $purchase->getMorphClass())
@@ -210,10 +210,26 @@ class InventoryController extends Controller
             ->whereNotNull('product_unit_id')
             ->get()
             ->groupBy('product_id');
+        $returned = PurchaseReturnItem::query()
+            ->whereIn('purchase_item_id', $purchase->items->pluck('id'))
+            ->selectRaw('purchase_item_id, SUM(quantity) as qty')
+            ->groupBy('purchase_item_id')
+            ->pluck('qty', 'purchase_item_id');
+        $returnableUnits = ProductUnit::query()
+            ->whereIn('id', $imeis->flatten()->pluck('product_unit_id')->filter())
+            ->where('status', 'in_stock')
+            ->where('branch_id', $purchase->branch_id)
+            ->orderBy('imei')
+            ->get()
+            ->groupBy('product_id');
 
         return view('inventory.purchase', [
             'purchase' => $purchase,
             'imeis' => $imeis,
+            'returned' => $returned,
+            'returnableUnits' => $returnableUnits,
+            'canReturn' => (auth()->user()?->hasPermission('suppliers.manage') ?? false)
+                && BranchContext::id() === (int) $purchase->branch_id,
         ]);
     }
 
@@ -221,69 +237,14 @@ class InventoryController extends Controller
     {
         return view('inventory.stock-in', [
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
-            'suppliers' => Supplier::query()->orderBy('name')->get(),
+            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
             'needsBranch' => BranchContext::id() === null,
         ]);
     }
 
-    public function store(StockInRequest $request, StockService $stock, ActivityLogger $log): RedirectResponse
+    public function store(StockInRequest $request, PurchaseService $purchases): RedirectResponse
     {
-        $branchId = BranchContext::requiredId();
-
-        DB::transaction(function () use ($request, $stock, $log, $branchId) {
-            $supplierId = $request->input('supplier_id');
-
-            if ($request->filled('new_supplier')) {
-                $supplierId = Supplier::query()->create(['name' => trim($request->string('new_supplier'))])->id;
-            }
-
-            $purchase = Purchase::query()->create([
-                'branch_id' => $branchId,
-                'supplier_id' => $supplierId,
-                'user_id' => $request->user()->id,
-                'reference' => $this->nextPurchaseReference(),
-                'purchased_on' => $request->date('purchased_on'),
-                'total' => 0,
-                'notes' => $request->input('notes'),
-            ]);
-
-            $total = 0;
-
-            foreach ($request->input('lines') as $line) {
-                $product = Product::query()->findOrFail($line['product_id']);
-                $qty = (int) $line['quantity'];
-                $cost = round((float) $line['unit_cost'], 2);
-                $lineTotal = round($cost * $qty, 2);
-
-                PurchaseItem::query()->create([
-                    'purchase_id' => $purchase->id,
-                    'product_id' => $product->id,
-                    'quantity' => $qty,
-                    'unit_cost' => $cost,
-                    'total' => $lineTotal,
-                ]);
-
-                if ($product->tracksImei()) {
-                    $imeis = preg_split('/[\s,]+/', (string) ($line['imeis'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-                    if (count($imeis) !== $qty) {
-                        throw ValidationException::withMessages([
-                            'lines' => "Enter exactly {$qty} IMEI(s) for {$product->name}.",
-                        ]);
-                    }
-
-                    $stock->receiveImeis($product, $branchId, $imeis, $cost, $request->user(), $purchase, $supplierId ? (int) $supplierId : null, $purchase->purchased_on);
-                } else {
-                    $stock->receiveQuantity($product, $branchId, $qty, $cost, $request->user(), $purchase);
-                }
-
-                $product->update(['cost_price' => $cost]);
-                $total += $lineTotal;
-            }
-
-            $purchase->update(['total' => $total]);
-            $log->log('stock.in', "Stock in {$purchase->reference} for ".money($total), $purchase, [], $request->user(), $branchId);
-        });
+        $purchases->receive($request->user(), BranchContext::requiredId(), $request->validated());
 
         return redirect()->route('inventory.index')->with('success', 'Stock received.');
     }
@@ -366,13 +327,5 @@ class InventoryController extends Controller
         $value = $request->query($key);
 
         return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? $value : null;
-    }
-
-    private function nextPurchaseReference(): string
-    {
-        $last = Purchase::query()->lockForUpdate()->orderByDesc('id')->value('reference');
-        $next = $last ? ((int) substr($last, 3)) + 1 : 1;
-
-        return 'PO-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 }

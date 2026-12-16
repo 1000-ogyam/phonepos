@@ -12,7 +12,7 @@ class Sale extends Model
     use ScopesToBranch;
 
     protected $fillable = [
-        'branch_id', 'customer_id', 'user_id', 'receipt_no', 'subtotal', 'discount',
+        'branch_id', 'customer_id', 'user_id', 'receipt_no', 'client_ref', 'subtotal', 'discount',
         'tax', 'total', 'amount_paid', 'tendered', 'change_due', 'payment_method',
         'status', 'notes', 'sold_at',
     ];

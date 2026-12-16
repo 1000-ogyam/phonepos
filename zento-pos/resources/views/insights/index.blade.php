@@ -10,7 +10,7 @@
     </form>
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach ($prompts as $prompt)
-            <a href="{{ route('insights.index', ['q' => $prompt]) }}" class="rounded-full bg-white px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">{{ $prompt }}</a>
+            <a href="{{ route('insights.index', ['q' => $prompt]) }}" class="rounded-full bg-white px-3 py-1 text-xs font-medium text-navy-800 ring-1 ring-navy-200">{{ $prompt }}</a>
         @endforeach
     </div>
 
@@ -27,7 +27,7 @@
                 </ul>
             @endif
             @if ($answer['url'])
-                <a href="{{ $answer['url'] }}" class="mt-3 inline-block text-sm font-semibold text-emerald-700">Open the records</a>
+                <a href="{{ $answer['url'] }}" class="mt-3 inline-block text-sm font-semibold text-navy-800">Open the records</a>
             @endif
         </x-card>
     @endif
@@ -43,7 +43,7 @@
                     <x-badge :tone="$insight->tone">{{ ucfirst($insight->tone) }}</x-badge>
                 </div>
                 @if ($insight->url)
-                    <a href="{{ $insight->url }}" class="mt-3 inline-block text-sm font-semibold text-emerald-700">Open</a>
+                    <a href="{{ $insight->url }}" class="mt-3 inline-block text-sm font-semibold text-navy-800">Open</a>
                 @endif
             </x-card>
         @endforeach

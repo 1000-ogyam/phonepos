@@ -145,6 +145,44 @@ class StockService
         $this->record($branchId, $product, $quantity, 'purchase', $user, null, $reference, null, $cost);
     }
 
+    public function returnQuantity(Product $product, int $branchId, int $quantity, User $user, Model $reference, float $unitCost): void
+    {
+        if ($product->tracksImei()) {
+            throw ValidationException::withMessages([
+                'lines' => "{$product->name} is returned by IMEI.",
+            ]);
+        }
+
+        if ($quantity < 1) {
+            throw ValidationException::withMessages(['lines' => 'Enter a quantity to return.']);
+        }
+
+        $this->assertQuantity($product, $branchId, $quantity);
+        $this->record($branchId, $product, -$quantity, 'purchase_return', $user, null, $reference, 'Returned to supplier', $unitCost);
+    }
+
+    public function returnUnit(ProductUnit $unit, int $branchId, User $user, Model $reference): void
+    {
+        if ($unit->status !== 'in_stock' || (int) $unit->branch_id !== $branchId) {
+            throw ValidationException::withMessages([
+                'lines' => "IMEI {$unit->imei} is not in stock at this shop.",
+            ]);
+        }
+
+        $unit->update(['status' => 'returned_supplier']);
+        $this->record(
+            $branchId,
+            $unit->product,
+            -1,
+            'purchase_return',
+            $user,
+            $unit,
+            $reference,
+            'Returned to supplier',
+            (float) $unit->cost_price,
+        );
+    }
+
     public function adjustQuantity(Product $product, int $branchId, int $signedQty, string $reason, User $user): void
     {
         if ($product->tracksImei()) {

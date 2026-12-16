@@ -2,6 +2,7 @@
 @section('title', 'Products')
 @section('content')
     <x-page-header title="Products" subtitle="Phones are tracked by IMEI. Accessories are tracked by quantity.">
+        @include('exchange.actions', ['type' => 'products', 'label' => 'products'])
         @if (auth()->user()->hasPermission('products.manage'))
             <x-dialog title="Add product" name="product-create" :show="old('_modal') === 'product-create'" size="max-w-2xl">
                 <x-slot:trigger>
@@ -61,14 +62,14 @@
                         </td>
                         <td class="actions">
                             @if (auth()->user()->hasPermission('products.manage'))
-                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'product-{{ $product->id }}')">Edit</button>
+                                <button type="button" class="text-navy-800" @click="$dispatch('dialog-open', 'product-{{ $product->id }}')">Edit</button>
                                 <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" data-confirm="Delete {{ $product->name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="text-rose-700">Delete</button>
                                 </form>
                             @endif
-                            <a class="text-emerald-700" href="{{ route('products.show', $product) }}">Open</a>
+                            <a class="text-navy-800" href="{{ route('products.show', $product) }}">Open</a>
                         </td>
                     </tr>
                 @empty

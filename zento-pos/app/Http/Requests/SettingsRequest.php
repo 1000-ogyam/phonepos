@@ -26,6 +26,9 @@ class SettingsRequest extends FormRequest
             'payment_methods' => ['required', 'array', 'min:1'],
             'payment_methods.*' => ['in:cash,momo,card'],
             'logo' => ['nullable', 'image', 'max:2048'],
+            'sms_admin_phone' => ['nullable', 'string', 'max:20'],
+            'sms_sender' => ['nullable', 'string', 'max:11'],
+            'sms_api_key' => ['nullable', 'string', 'max:120'],
         ];
     }
 }

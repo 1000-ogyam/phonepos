@@ -54,6 +54,20 @@
 
         <section class="dash-follow" aria-label="Follow up">
             @if (auth()->user()->hasPermission('inventory.view'))
+                <a href="{{ route('inventory.index') }}" class="dash-link">
+                    <div class="dash-link-top">
+                        <p class="dash-label">Products</p>
+                        <strong>{{ $productCount }}</strong>
+                    </div>
+                    <p>Active products in the catalog.</p>
+                </a>
+                <a href="{{ route('inventory.index', ['filter' => 'out']) }}" class="dash-link {{ $outOfStock > 0 ? 'is-warn' : '' }}">
+                    <div class="dash-link-top">
+                        <p class="dash-label">Out of stock</p>
+                        <strong>{{ $outOfStock }}</strong>
+                    </div>
+                    <p>{{ $outOfStock > 0 ? 'Products with nothing left on hand.' : 'Nothing is out of stock.' }}</p>
+                </a>
                 <a href="{{ route('inventory.index', ['filter' => 'low']) }}" class="dash-link {{ $lowStock > 0 ? 'is-warn' : '' }}">
                     <div class="dash-link-top">
                         <p class="dash-label">Needs restock</p>
@@ -117,8 +131,8 @@
         if (!canvas || !window.Chart) return;
         const context = canvas.getContext('2d');
         const gradient = context.createLinearGradient(0, 0, 0, 220);
-        gradient.addColorStop(0, '#34d399');
-        gradient.addColorStop(1, '#059669');
+        gradient.addColorStop(0, '#5d86b8');
+        gradient.addColorStop(1, '#16345c');
         new window.Chart(canvas, {
             type: 'bar',
             data: {

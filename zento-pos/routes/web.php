@@ -6,6 +6,7 @@ use App\Http\Controllers\CashLedgerController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealerController;
+use App\Http\Controllers\ExchangeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ImeiController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MomoSaleController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfitController;
 use App\Http\Controllers\ReportController;
@@ -48,6 +51,9 @@ $register = function () {
         });
 
         Route::middleware('permission:products.manage')->group(function () {
+            Route::post('/products/import', [ExchangeController::class, 'upload'])->defaults('type', 'products')->name('products.import');
+            Route::get('/products/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'products')->name('products.import.map');
+            Route::post('/products/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'products')->name('products.import.commit');
             Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
             Route::post('/products', [ProductController::class, 'store'])->name('products.store');
             Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
@@ -55,8 +61,22 @@ $register = function () {
             Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
         });
         Route::middleware('permission:products.view')->group(function () {
+            Route::get('/products/export', [ExchangeController::class, 'export'])->defaults('type', 'products')->name('products.export');
             Route::get('/products', [ProductController::class, 'index'])->name('products.index');
             Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
+        });
+
+        Route::middleware('permission:suppliers.view')->group(function () {
+            Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+            Route::get('/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+        });
+        Route::middleware('permission:suppliers.manage')->group(function () {
+            Route::post('/purchases', [PurchaseController::class, 'store'])->name('purchases.store');
+            Route::post('/purchases/{purchase}/returns', [PurchaseController::class, 'returnToSupplier'])->name('purchases.returns.store');
+            Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+            Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+            Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
+            Route::post('/suppliers/{supplier}/payments', [SupplierController::class, 'payment'])->name('suppliers.payments.store');
         });
 
         Route::middleware('permission:inventory.view')->group(function () {
@@ -75,18 +95,28 @@ $register = function () {
             Route::post('/inventory/units/{unit}/restock', [InventoryController::class, 'restock'])->name('inventory.units.restock');
         });
 
-        Route::middleware('permission:customers.manage')->group(function () {
+        Route::middleware('permission:customers.view')->group(function () {
+            Route::get('/customers/export', [ExchangeController::class, 'export'])->defaults('type', 'customers')->name('customers.export');
             Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+        });
+        Route::middleware('permission:customers.manage')->group(function () {
+            Route::post('/customers/import', [ExchangeController::class, 'upload'])->defaults('type', 'customers')->name('customers.import');
+            Route::get('/customers/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'customers')->name('customers.import.map');
+            Route::post('/customers/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'customers')->name('customers.import.commit');
             Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
             Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
-            Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
             Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
             Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
             Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
             Route::post('/customers/{customer}/payments', [CustomerController::class, 'payment'])->name('customers.payments.store');
         });
+        Route::get('/customers/{customer}', [CustomerController::class, 'show'])->middleware('permission:customers.view')->name('customers.show');
 
         Route::middleware('permission:expenses.manage')->group(function () {
+            Route::get('/expenses/export', [ExchangeController::class, 'export'])->defaults('type', 'expenses')->name('expenses.export');
+            Route::post('/expenses/import', [ExchangeController::class, 'upload'])->defaults('type', 'expenses')->name('expenses.import');
+            Route::get('/expenses/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'expenses')->name('expenses.import.map');
+            Route::post('/expenses/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'expenses')->name('expenses.import.commit');
             Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
             Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
             Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
@@ -146,6 +176,9 @@ $register = function () {
         Route::get('/imei', [ImeiController::class, 'index'])->middleware('permission:imei.view')->name('imei.index');
 
         Route::middleware('permission:dealers.manage')->group(function () {
+            Route::post('/dealers/import', [ExchangeController::class, 'upload'])->defaults('type', 'dealers')->name('dealers.import');
+            Route::get('/dealers/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'dealers')->name('dealers.import.map');
+            Route::post('/dealers/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'dealers')->name('dealers.import.commit');
             Route::get('/dealers/create', [DealerController::class, 'create'])->name('dealers.create');
             Route::post('/dealers', [DealerController::class, 'store'])->name('dealers.store');
             Route::get('/dealers/{dealer}/edit', [DealerController::class, 'edit'])->name('dealers.edit');
@@ -156,6 +189,7 @@ $register = function () {
             Route::post('/dealers/{dealer}/items/{item}/return', [DealerController::class, 'returnItem'])->name('dealers.items.return');
         });
         Route::middleware('permission:dealers.view')->group(function () {
+            Route::get('/dealers/export', [ExchangeController::class, 'export'])->defaults('type', 'dealers')->name('dealers.export');
             Route::get('/dealers', [DealerController::class, 'index'])->name('dealers.index');
             Route::get('/dealers/{dealer}', [DealerController::class, 'show'])->name('dealers.show');
         });

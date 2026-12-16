@@ -14,9 +14,9 @@
 .sidebar {
     width: 15.5rem;
     background:
-        radial-gradient(90% 42% at 0% 0%, rgb(110 231 183 / 0.22), transparent 52%),
-        linear-gradient(180deg, #047857 0%, #064e3b 46%, #022c22 100%);
-    box-shadow: 10px 0 28px rgb(2 44 34 / 0.12);
+        radial-gradient(90% 42% at 0% 0%, rgb(90 140 200 / 0.18), transparent 52%),
+        linear-gradient(180deg, #14345c 0%, #0c2340 55%, #071525 100%);
+    box-shadow: 10px 0 28px rgb(7 21 37 / 0.16);
     transition: width 220ms ease, transform 220ms ease;
 }
 
@@ -39,7 +39,7 @@
     justify-content: center;
     border-radius: 0.7rem;
     background: #fff;
-    color: #047857;
+    color: #16345c;
     font-size: 0.95rem;
     font-weight: 700;
     box-shadow: 0 8px 16px rgb(0 0 0 / 0.14);
@@ -64,7 +64,7 @@
 
 .nav-link.is-active,
 .nav-link[aria-current="page"] {
-    background: rgb(255 255 255 / 0.14);
+    background: #1d4e89;
     color: #fff;
 }
 
@@ -76,7 +76,7 @@
     bottom: 0.55rem;
     width: 3px;
     border-radius: 99px;
-    background: #a7f3d0;
+    background: #8eb7e8;
 }
 
 .shell-main { transition: padding-left 220ms ease; }
@@ -161,7 +161,7 @@ body:not(.pos-terminal) #main {
 .menu-card {
     display: block;
     border-radius: 1rem;
-    background: linear-gradient(180deg, #f0fdf4 0%, #fff 58%);
+    background: linear-gradient(180deg, #f4f7fb 0%, #fff 58%);
     padding: 1.25rem 1.35rem;
     text-decoration: none;
     box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(226 232 240 / 0.95);
@@ -170,7 +170,7 @@ body:not(.pos-terminal) #main {
 
 .menu-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 24px rgb(6 78 59 / 0.08), 0 0 0 1px #a7f3d0;
+    box-shadow: 0 12px 24px rgb(12 35 64 / 0.08), 0 0 0 1px #b4c9e2;
 }
 
 .menu-card h2 {
@@ -347,7 +347,7 @@ body:not(.pos-terminal) main .shop-table thead th {
     color: #94a3b8;
 }
 
-.shop-table :is(.font-medium, .name):not(.text-emerald-700) {
+.shop-table :is(.font-medium, .name):not(.text-navy-800) {
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -360,6 +360,145 @@ body:not(.pos-terminal) main .shop-table thead th {
 }
 
 .shop-table .num :is(span) { margin-left: 0.35rem; }
+
+.week-table .week-day td {
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+}
+
+.week-table .week-day.is-empty .week-weekday,
+.week-table .week-day.is-empty .num {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.week-table .week-day.is-open td {
+    background: #eef3f8;
+    border-top-color: #b4c9e2;
+}
+
+.week-day-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.1rem 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+}
+
+.week-caret {
+    width: 0.8rem;
+    flex: none;
+    color: #16345c;
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+.week-weekday {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: #0f172a;
+    line-height: 1.15;
+}
+
+.week-date {
+    display: block;
+    margin-top: 0.08rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.15;
+}
+
+.week-table .week-day .num {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.week-table .week-sales td[colspan] {
+    background: #f8fafc !important;
+    box-shadow: inset 3px 0 0 #16345c;
+    padding: 0.55rem 0.85rem 0.8rem 1.35rem !important;
+    text-align: left;
+    color: #475569;
+}
+
+.week-sales-label {
+    margin: 0 0 0.35rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #16345c;
+}
+
+.week-empty {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.week-sales-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: #64748b;
+}
+
+body:not(.pos-terminal) main .week-sales-table :is(th, td) {
+    padding: 0.28rem 0.55rem 0.28rem 0 !important;
+    background: transparent !important;
+    border-top: 0;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 500;
+    color: #64748b;
+}
+
+body:not(.pos-terminal) main .week-sales-table th {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+
+body:not(.pos-terminal) main .week-sales-table tbody td {
+    border-top: 1px solid #e2e8f0 !important;
+}
+
+.week-sales-table .week-receipt a {
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: #16345c;
+}
+
+.week-sales-table .week-item {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.week-sales-table .num {
+    font-weight: 600;
+    color: #334155;
+}
+
+.week-table .week-total td {
+    background: #f1f5f9;
+    border-top: 2px solid #cbd5e1;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #0f172a;
+}
 
 body:not(.pos-terminal) main tbody tr { transition: background-color 140ms ease; }
 
@@ -412,12 +551,12 @@ body:not(.pos-terminal) main a.rounded-2xl:hover {
 .btn-danger:hover { transform: translateY(-1px); }
 
 .btn-primary {
-    background: #059669;
+    background: #16345c;
     color: #fff;
-    box-shadow: 0 1px 1px rgb(6 78 59 / 0.18);
+    box-shadow: 0 1px 1px rgb(12 35 64 / 0.2);
 }
 
-.btn-primary:hover { background: #047857; }
+.btn-primary:hover { background: #0c2340; }
 
 .btn-secondary {
     background: #fff;
@@ -447,7 +586,7 @@ body:not(.pos-terminal) main thead th {
 
 body:not(.pos-terminal) main tbody tr:hover { background: #f8fafc; }
 
-body:not(.pos-terminal) main :is(a, button).text-emerald-700 { font-weight: 600; }
+body:not(.pos-terminal) main :is(a, button).text-navy-800 { font-weight: 600; }
 
 body:not(.pos-terminal) main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) {
     border-color: #e2e8f0;
@@ -457,8 +596,8 @@ body:not(.pos-terminal) main :is(input, select, textarea):not([type="checkbox"])
 }
 
 body:not(.pos-terminal) main :is(input, select, textarea):focus {
-    border-color: #059669 !important;
-    --tw-ring-color: rgb(5 150 105 / 0.35) !important;
+    border-color: #16345c !important;
+    --tw-ring-color: rgb(22 52 92 / 0.35) !important;
 }
 
 main:has(.dash) {
@@ -489,7 +628,7 @@ main:has(.dash) {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #047857;
+    color: #16345c;
 }
 
 .dash-title {
@@ -515,16 +654,16 @@ main:has(.dash) {
     height: 2.75rem;
     padding: 0 1.15rem;
     border-radius: 0.75rem;
-    background: #059669;
+    background: #16345c;
     color: #fff;
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
-    box-shadow: 0 8px 18px rgb(5 150 105 / 0.22);
+    box-shadow: 0 8px 18px rgb(12 35 64 / 0.22);
 }
 
-.dash-action:hover { background: #047857; }
+.dash-action:hover { background: #0c2340; }
 
 .dash-stats,
 .dash-follow,
@@ -560,12 +699,12 @@ main:has(.dash) {
     color: #fff;
     background:
         radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.28), transparent 46%),
-        linear-gradient(145deg, #6ee7b7 0%, #059669 46%, #065f46 100%);
-    box-shadow: 0 12px 28px rgb(5 150 105 / 0.22);
+        linear-gradient(145deg, #5d86b8 0%, #16345c 46%, #0c2340 100%);
+    box-shadow: 0 12px 28px rgb(12 35 64 / 0.22);
 }
 
-.dash-stat--gross { background: linear-gradient(180deg, #ecfdf5 0%, #fff 62%); }
-.dash-stat--net { background: linear-gradient(180deg, #f0fdfa 0%, #fff 62%); }
+.dash-stat--gross { background: linear-gradient(180deg, #eef3f8 0%, #fff 62%); }
+.dash-stat--net { background: linear-gradient(180deg, #f4f7fb 0%, #fff 62%); }
 .dash-stat--expense { background: linear-gradient(180deg, #fffbeb 0%, #fff 62%); }
 
 .dash-label {
@@ -608,7 +747,7 @@ main:has(.dash) {
 
 .dash-link:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgb(15 23 42 / 0.06), 0 0 0 1px #a7f3d0;
+    box-shadow: 0 8px 20px rgb(15 23 42 / 0.06), 0 0 0 1px #b4c9e2;
 }
 
 .dash-link-top {
@@ -655,7 +794,7 @@ main:has(.dash) {
     font-size: 1.15rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: #047857;
+    color: #16345c;
     font-variant-numeric: tabular-nums;
 }
 
@@ -694,11 +833,11 @@ main:has(.dash) {
 .dash-more {
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #047857;
+    color: #16345c;
     text-decoration: none;
 }
 
-.dash-more:hover { color: #065f46; }
+.dash-more:hover { color: #0c2340; }
 
 .guide-tabs {
     display: flex;
@@ -720,7 +859,7 @@ main:has(.dash) {
 }
 
 .guide-tabs button.is-on {
-    background: #059669;
+    background: #16345c;
     color: #fff;
     box-shadow: none;
 }

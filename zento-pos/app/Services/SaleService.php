@@ -9,6 +9,7 @@ use App\Models\ProductUnit;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,14 +23,34 @@ class SaleService
 
     public function checkout(User $user, int $branchId, array $data): Sale
     {
-        return DB::transaction(function () use ($user, $branchId, $data) {
-            $items = $data['items'] ?? [];
+        $clientRef = trim((string) ($data['client_ref'] ?? ''));
+        $data['client_ref'] = $clientRef !== '' ? $clientRef : null;
+
+        if ($data['client_ref']) {
+            $existing = $this->findClientSale($data['client_ref']);
+
+            if ($existing) {
+                return $existing;
+            }
+        }
+
+        try {
+            return DB::transaction(function () use ($user, $branchId, $data) {
+                if ($data['client_ref']) {
+                    $existing = Sale::query()->where('client_ref', $data['client_ref'])->lockForUpdate()->first();
+
+                    if ($existing) {
+                        return $existing->load(['items.product', 'payments', 'customer', 'user', 'branch']);
+                    }
+                }
+
+                $items = $data['items'] ?? [];
 
             if ($items === []) {
                 throw ValidationException::withMessages(['items' => 'Add at least one item before checkout.']);
             }
 
-            $soldAt = isset($data['sold_at']) ? Carbon::parse($data['sold_at']) : now();
+            $soldAt = $this->soldAt($user, $data);
             $productIds = collect($items)->pluck('product_id')->filter()->unique()->all();
             $products = Product::query()->whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
 
@@ -124,6 +145,7 @@ class SaleService
                 'customer_id' => $customer?->id,
                 'user_id' => $user->id,
                 'receipt_no' => $this->nextReceiptNumber($soldAt),
+                'client_ref' => $data['client_ref'],
                 'subtotal' => $subtotal,
                 'discount' => $orderDiscount,
                 'tax' => $tax,
@@ -190,7 +212,44 @@ class SaleService
             );
 
             return $sale->load(['items.product', 'payments', 'customer', 'user', 'branch']);
-        });
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($data['client_ref']) {
+                $existing = $this->findClientSale($data['client_ref']);
+
+                if ($existing) {
+                    return $existing;
+                }
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function findClientSale(string $clientRef): ?Sale
+    {
+        return Sale::query()
+            ->where('client_ref', $clientRef)
+            ->first()
+            ?->load(['items.product', 'payments', 'customer', 'user', 'branch']);
+    }
+
+    private function soldAt(User $user, array $data): Carbon
+    {
+        $zone = config('zento.timezone', 'Africa/Accra');
+        $now = now($zone);
+
+        if ($user->isCashier()) {
+            if (empty($data['sold_at'])) {
+                return $now;
+            }
+
+            $given = Carbon::parse($data['sold_at'])->timezone($zone);
+
+            return $given->isSameDay($now) ? $given : $now;
+        }
+
+        return empty($data['sold_at']) ? $now : Carbon::parse($data['sold_at']);
     }
 
     public function receiveCustomerPayment(Customer $customer, User $user, int $branchId, float $amount, string $method, ?string $reference = null): Payment

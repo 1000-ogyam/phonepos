@@ -33,7 +33,7 @@
                     <td class="num">{{ $movement->quantity < 0 ? abs($movement->quantity) : '—' }}</td>
                     <td class="px-4 py-3">
                         @if ($movement->unit)
-                            <a href="{{ route('imei.index', ['q' => $movement->unit->imei]) }}" class="text-emerald-700">{{ $movement->unit->imei }}</a>
+                            <a href="{{ route('imei.index', ['q' => $movement->unit->imei]) }}" class="text-navy-800">{{ $movement->unit->imei }}</a>
                         @else
                             —
                         @endif
@@ -41,7 +41,7 @@
                     <td class="px-4 py-3">{{ $movement->user?->name }}</td>
                     <td class="px-4 py-3">
                         @if ($movement->referenceUrl())
-                            <a href="{{ $movement->referenceUrl() }}" class="text-emerald-700">{{ $movement->referenceLabel() }}</a>
+                            <a href="{{ $movement->referenceUrl() }}" class="text-navy-800">{{ $movement->referenceLabel() }}</a>
                         @else
                             {{ $movement->referenceLabel() ?? '—' }}
                         @endif

@@ -2,6 +2,7 @@
 @section('title', 'Expenses')
 @section('content')
     <x-page-header title="Expenses" subtitle="Filtered total {{ money($total) }}">
+        @include('exchange.actions', ['type' => 'expenses', 'label' => 'expenses'])
         <x-dialog title="Record expense" name="expense-create" :show="old('_modal') === 'expense-create'">
             <x-slot:trigger>
                 <button type="button" class="btn-primary" @click="open = true">Record expense</button>
@@ -41,7 +42,7 @@
                         <td class="px-4 py-3">{{ $expense->note }}</td>
                         <td class="num">{{ money($expense->amount) }}</td>
                         <td class="actions">
-                            <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'expense-{{ $expense->id }}')">Edit</button>
+                            <button type="button" class="text-navy-800" @click="$dispatch('dialog-open', 'expense-{{ $expense->id }}')">Edit</button>
                             <form method="POST" action="{{ route('expenses.destroy', $expense) }}" class="inline" data-confirm="Delete this expense?">@csrf @method('DELETE')<button class="text-rose-700">Delete</button></form>
                         </td>
                     </tr>

@@ -15,7 +15,7 @@
 </head>
 <body class="min-h-full bg-white font-sans text-slate-900 antialiased" style="font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif">
     <div class="min-h-screen lg:grid lg:grid-cols-2">
-        <aside class="relative hidden overflow-hidden bg-emerald-700 lg:flex lg:flex-col lg:justify-between" style="background-image: linear-gradient(160deg, #34d399 0%, #059669 46%, #064e3b 100%)">
+        <aside class="relative hidden overflow-hidden bg-navy-900 lg:flex lg:flex-col lg:justify-between" style="background-image: linear-gradient(160deg, #5d86b8 0%, #16345c 46%, #0c2340 100%)">
             <div class="pointer-events-none absolute -left-16 top-24 h-48 w-48 rounded-full bg-white/10"></div>
             <div class="pointer-events-none absolute bottom-28 right-8 h-28 w-28 rounded-full bg-white/10"></div>
             <div class="pointer-events-none absolute right-24 top-16 h-16 w-16 rounded-full bg-white/10"></div>
@@ -24,24 +24,24 @@
                 @if (! empty($businessLogo))
                     <img src="{{ $businessLogo }}" alt="" class="h-9 w-9 rounded-xl bg-white object-cover">
                 @else
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-emerald-600">P</span>
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-navy-800">P</span>
                 @endif
                 <span class="text-lg font-semibold tracking-tight">ProdeskPOS</span>
             </a>
 
             <div class="relative z-10 mx-auto w-full max-w-sm px-8">
                 <div class="rounded-[28px] bg-white/15 p-3 ring-1 ring-white/30">
-                    <div class="rounded-[22px] bg-gradient-to-b from-emerald-200 to-emerald-500 px-7 py-8 text-emerald-950">
+                    <div class="rounded-[22px] bg-gradient-to-b from-white to-navy-100 px-7 py-8 text-navy-950">
                         <p class="text-3xl font-bold leading-tight tracking-tight">Sell<br>smarter</p>
-                        <span class="mt-4 inline-flex rounded-md bg-yellow-300 px-3 py-1 text-sm font-semibold text-emerald-950">Every IMEI counted</span>
-                        <div class="mt-8 rounded-2xl bg-emerald-950/90 p-4 text-white shadow-lg">
-                            <div class="flex items-center justify-between text-xs text-emerald-200">
+                        <span class="mt-4 inline-flex rounded-md bg-yellow-300 px-3 py-1 text-sm font-semibold text-navy-950">Every IMEI counted</span>
+                        <div class="mt-8 rounded-2xl bg-navy-950/90 p-4 text-white shadow-lg">
+                            <div class="flex items-center justify-between text-xs text-navy-200">
                                 <span>Today</span>
-                                <span class="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">ProdeskPOS</span>
+                                <span class="rounded bg-navy-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">ProdeskPOS</span>
                             </div>
                             <p class="mt-2 text-lg font-semibold">GH₵ 4,485</p>
                             <div class="mt-3 space-y-1.5">
-                                <div class="h-1.5 w-full rounded-full bg-white/20"><div class="h-1.5 w-4/5 rounded-full bg-emerald-400"></div></div>
+                                <div class="h-1.5 w-full rounded-full bg-white/20"><div class="h-1.5 w-4/5 rounded-full bg-navy-400"></div></div>
                                 <div class="h-1.5 w-full rounded-full bg-white/20"><div class="h-1.5 w-3/5 rounded-full bg-yellow-300"></div></div>
                                 <div class="h-1.5 w-full rounded-full bg-white/20"><div class="h-1.5 w-2/5 rounded-full bg-white/80"></div></div>
                             </div>
@@ -52,7 +52,7 @@
 
             <div class="relative z-10 px-8 pb-10 text-white">
                 <p class="text-lg font-semibold">Sales, stock, and every IMEI in one place.</p>
-                <p class="mt-1 text-sm text-emerald-50/90">Sign in to pick up where you left off.</p>
+                <p class="mt-1 text-sm text-slate-100/90">Sign in to pick up where you left off.</p>
             </div>
         </aside>
 
@@ -62,11 +62,11 @@
                     @if (! empty($businessLogo))
                         <img src="{{ $businessLogo }}" alt="" class="h-8 w-8 rounded-lg object-cover">
                     @else
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">P</span>
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-800 text-xs font-bold text-white">P</span>
                     @endif
                     <span class="font-semibold text-slate-900">ProdeskPOS</span>
                 </a>
-                <a href="https://prodesk24.com" class="text-sm text-slate-500 hover:text-emerald-700" target="_blank" rel="noopener">Powered by <span class="font-semibold text-emerald-700">prodesk24</span></a>
+                <a href="https://prodesk24.com" class="text-sm text-slate-500 hover:text-navy-800" target="_blank" rel="noopener">Powered by <span class="font-semibold text-navy-800">prodesk24</span></a>
             </header>
             <div class="flex flex-1 items-start justify-center px-5 pb-10 pt-4 sm:px-8 lg:items-center lg:pt-0">
                 <div class="w-full max-w-[420px]">

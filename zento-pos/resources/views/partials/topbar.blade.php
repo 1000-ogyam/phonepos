@@ -12,7 +12,7 @@
                 <form method="POST" action="{{ route('branch.switch') }}" class="min-w-0">
                     @csrf
                     <label for="branch_id" class="sr-only">Branch</label>
-                    <select id="branch_id" name="branch_id" class="max-w-[11rem] rounded-lg border-slate-200 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:max-w-none" onchange="this.form.submit()">
+                    <select id="branch_id" name="branch_id" class="max-w-[11rem] rounded-lg border-slate-200 text-sm shadow-sm focus:border-navy-700 focus:ring-navy-700 sm:max-w-none" onchange="this.form.submit()">
                         <option value="" @selected(! $currentBranchId)>All branches</option>
                         @foreach ($switcherBranches as $branch)
                             <option value="{{ $branch->id }}" @selected((int) $currentBranchId === (int) $branch->id)>{{ $branch->name }}</option>
@@ -29,7 +29,7 @@
             <p class="text-sm font-medium leading-tight text-slate-900">{{ auth()->user()->name }}</p>
             <p class="text-[11px] text-slate-500">{{ auth()->user()->role?->name }}</p>
         </div>
-        <a href="{{ route('profile.edit') }}" class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white" title="{{ auth()->user()->name }}">{{ $initials }}</a>
+        <a href="{{ route('profile.edit') }}" class="flex h-8 w-8 items-center justify-center rounded-full bg-navy-800 text-xs font-semibold text-white" title="{{ auth()->user()->name }}">{{ $initials }}</a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="rounded-lg px-2.5 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">Log out</button>

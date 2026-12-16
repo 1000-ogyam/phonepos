@@ -1,4 +1,4 @@
-<aside class="sidebar no-print fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col text-emerald-50 lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+<aside class="sidebar no-print fixed inset-y-0 left-0 z-40 flex -translate-x-full flex-col text-slate-100 lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
     <div class="sidebar-brand">
         @if (! empty($businessLogo))
             <img src="{{ $businessLogo }}" alt="" class="sidebar-logo">
@@ -7,13 +7,13 @@
         @endif
         <div class="nav-label min-w-0">
             <p class="truncate text-sm font-semibold text-white">{{ $businessName }}</p>
-            <p class="truncate text-[11px] text-emerald-100/70">ProdeskPOS</p>
+            <p class="truncate text-[11px] text-navy-100/70">ProdeskPOS</p>
         </div>
     </div>
     <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Main">
         @foreach ($navItems as $item)
             @php $active = request()->routeIs(...explode('|', $item['active'])); @endphp
-            <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @click="sidebarOpen = false" class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm {{ $active ? 'is-active text-white' : 'text-emerald-100/80' }}" @if($active) aria-current="page" @endif>
+            <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @click="sidebarOpen = false" class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm {{ $active ? 'is-active text-white' : 'text-navy-100/80' }}" @if($active) aria-current="page" @endif>
                 <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                 <span class="nav-label truncate">{{ $item['label'] }}</span>
             </a>

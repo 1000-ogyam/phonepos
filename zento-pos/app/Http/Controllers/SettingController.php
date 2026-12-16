@@ -44,7 +44,13 @@ class SettingController extends Controller
             'tax_rate' => $request->input('tax_rate', 0),
             'receipt_paper' => $request->input('receipt_paper'),
             'payment_methods' => array_values($request->input('payment_methods', [])),
+            'sms_admin_phone' => $request->input('sms_admin_phone'),
+            'sms_sender' => $request->input('sms_sender'),
         ];
+
+        if ($request->filled('sms_api_key')) {
+            $payload['sms_api_key'] = $request->input('sms_api_key');
+        }
 
         if ($request->hasFile('logo')) {
             $previous = setting('business_logo');

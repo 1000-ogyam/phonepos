@@ -36,7 +36,7 @@
                         </td>
                         <td class="actions">
                             @if (auth()->user()->hasPermission('staff.manage'))
-                                <button type="button" class="text-emerald-700" @click="$dispatch('dialog-open', 'staff-{{ $member->id }}')">Edit</button>
+                                <button type="button" class="text-navy-800" @click="$dispatch('dialog-open', 'staff-{{ $member->id }}')">Edit</button>
                                 <form method="POST" action="{{ route('staff.toggle', $member) }}" class="inline">@csrf @method('PATCH')
                                     <button class="text-slate-600">{{ $member->is_active ? 'Deactivate' : 'Activate' }}</button>
                                 </form>

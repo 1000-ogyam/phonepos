@@ -13,6 +13,7 @@ class StockMovement extends Model
 
     public const TYPES = [
         'purchase' => 'Stock in',
+        'purchase_return' => 'Supplier return',
         'sale' => 'Sale',
         'adjustment' => 'Adjustment',
         'transfer_out' => 'Transfer out',
@@ -57,6 +58,7 @@ class StockMovement extends Model
         return $this->morphTo()->morphWith([
             SaleItem::class => ['sale'],
             DealerSupplyItem::class => ['supply.dealer'],
+            PurchaseReturn::class => ['purchase'],
         ]);
     }
 
@@ -69,7 +71,7 @@ class StockMovement extends Model
     {
         return match ($this->type) {
             'purchase', 'transfer_in', 'dealer_return', 'return' => 'green',
-            'sale', 'transfer_out', 'dealer_supply' => 'blue',
+            'sale', 'transfer_out', 'dealer_supply', 'purchase_return' => 'blue',
             'adjustment' => 'amber',
             default => 'slate',
         };
@@ -81,6 +83,7 @@ class StockMovement extends Model
 
         return match (true) {
             $reference instanceof Purchase => $reference->reference,
+            $reference instanceof PurchaseReturn => $reference->reference,
             $reference instanceof SaleItem => $reference->sale?->receipt_no,
             $reference instanceof Transfer => $reference->reference,
             $reference instanceof DealerSupplyItem => $reference->supply?->dealer?->name,
@@ -99,6 +102,7 @@ class StockMovement extends Model
 
         return match (true) {
             $reference instanceof Purchase && $user->hasPermission('inventory.view') => route('inventory.purchases.show', $reference),
+            $reference instanceof PurchaseReturn && $reference->purchase && $user->hasPermission('inventory.view') => route('inventory.purchases.show', $reference->purchase),
             $reference instanceof SaleItem && $reference->sale && $user->hasPermission('pos.access') => route('sales.show', $reference->sale),
             $reference instanceof Transfer && $user->hasPermission('transfers.manage') => route('transfers.show', $reference),
             $reference instanceof DealerSupplyItem && $reference->supply?->dealer && $user->hasPermission('dealers.view') => route('dealers.show', $reference->supply->dealer),
