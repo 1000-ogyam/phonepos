@@ -109,6 +109,7 @@
                 <li>Delete a product only when none are still on hand. Delete a dealer only when they are not still holding phones.</li>
                 <li>Inventory shows Total Stocked, Total Sold, Remaining Stock, Stock Value (Cost), Stock Value (Retail), Low Stock Items, and Out of Stock. Phones, Accessories, or All limits the figures.</li>
                 <li>Record Movement adds stock. Adjust only corrects a quantity count. Started with is Remaining Stock plus what has been sold.</li>
+                <li>Import on Inventory reads a CSV into the selected shop and adds that stock. Match the product by SKU or name. Phones need IMEIs, and accessories need a quantity. Export downloads the stock already on hand.</li>
                 <li>Suppliers keeps who you buy from. A purchase adds the stock and the amount owed. A return sends goods back and reduces both the stock and the balance. Payments reduce what the shop still owes.</li>
                 <li>Stock History lists every stock change. Receipts lists each delivery with its cost.</li>
                 @if ($can('transfers.manage'))

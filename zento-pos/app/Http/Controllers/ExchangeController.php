@@ -76,6 +76,7 @@ class ExchangeController extends Controller
             str_starts_with($name, 'customers.') => 'customers',
             str_starts_with($name, 'expenses.') => 'expenses',
             str_starts_with($name, 'dealers.') => 'dealers',
+            str_starts_with($name, 'inventory.') => 'inventory',
             default => abort(404),
         };
     }
@@ -87,6 +88,7 @@ class ExchangeController extends Controller
             'customers' => $writing ? 'customers.manage' : 'customers.view',
             'expenses' => 'expenses.manage',
             'dealers' => $writing ? 'dealers.manage' : 'dealers.view',
+            'inventory' => $writing ? 'inventory.manage' : 'inventory.view',
             default => null,
         };
         abort_unless($permission && auth()->user()?->hasPermission($permission), $permission ? 403 : 404);

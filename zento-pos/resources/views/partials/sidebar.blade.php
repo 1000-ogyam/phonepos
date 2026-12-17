@@ -10,7 +10,7 @@
             <p class="truncate text-[11px] text-navy-100/70">ProdeskPOS</p>
         </div>
     </div>
-    <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Main">
+    <nav id="sidebar-nav" class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Main">
         @foreach ($navItems as $item)
             @php $active = request()->routeIs(...explode('|', $item['active'])); @endphp
             <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @click="sidebarOpen = false" class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm {{ $active ? 'is-active text-white' : 'text-navy-100/80' }}" @if($active) aria-current="page" @endif>
@@ -25,3 +25,24 @@
         <span class="nav-label">Collapse</span>
     </button>
 </aside>
+<script>
+    (function () {
+        var nav = document.getElementById('sidebar-nav');
+        if (!nav) return;
+        var saved = sessionStorage.getItem('zento.navScroll');
+        if (saved) nav.scrollTop = Number(saved);
+        var current = nav.querySelector('[aria-current="page"]');
+        if (current) {
+            var navBox = nav.getBoundingClientRect();
+            var itemBox = current.getBoundingClientRect();
+            if (itemBox.top < navBox.top + 8) {
+                nav.scrollTop -= navBox.top + 8 - itemBox.top;
+            } else if (itemBox.bottom > navBox.bottom - 8) {
+                nav.scrollTop += itemBox.bottom - (navBox.bottom - 8);
+            }
+        }
+        nav.addEventListener('scroll', function () {
+            sessionStorage.setItem('zento.navScroll', String(nav.scrollTop));
+        }, { passive: true });
+    })();
+</script>

@@ -80,6 +80,7 @@ $register = function () {
         });
 
         Route::middleware('permission:inventory.view')->group(function () {
+            Route::get('/inventory/export', [ExchangeController::class, 'export'])->defaults('type', 'inventory')->name('inventory.export');
             Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
             Route::get('/inventory/purchases', [InventoryController::class, 'purchases'])->name('inventory.purchases');
@@ -87,6 +88,9 @@ $register = function () {
             Route::get('/inventory/units', [InventoryController::class, 'units'])->name('inventory.units');
         });
         Route::middleware('permission:inventory.manage')->group(function () {
+            Route::post('/inventory/import', [ExchangeController::class, 'upload'])->defaults('type', 'inventory')->name('inventory.import');
+            Route::get('/inventory/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'inventory')->name('inventory.import.map');
+            Route::post('/inventory/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'inventory')->name('inventory.import.commit');
             Route::get('/inventory/stock-in', [InventoryController::class, 'create'])->name('inventory.stock-in');
             Route::post('/inventory/stock-in', [InventoryController::class, 'store'])->name('inventory.stock-in.store');
             Route::get('/inventory/adjust', [InventoryController::class, 'adjustForm'])->name('inventory.adjust');

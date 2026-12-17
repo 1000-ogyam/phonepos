@@ -25,6 +25,7 @@
             <a href="{{ route('suppliers.index') }}" class="btn-secondary">Suppliers</a>
         @endif
         <a href="{{ route('inventory.units') }}" class="btn-secondary">IMEI units</a>
+        @include('exchange.actions', ['type' => 'inventory', 'label' => 'inventory'])
     </x-page-header>
 
     <div class="mb-4 flex flex-wrap gap-2">

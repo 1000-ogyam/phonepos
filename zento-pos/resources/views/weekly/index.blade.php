@@ -22,10 +22,10 @@
         </label>
     </form>
     <div class="mb-4 grid gap-4 sm:grid-cols-4">
-        <x-card><p class="text-sm text-slate-500">Sales</p><p class="text-xl font-semibold">{{ money($summary['total']) }}</p><p class="text-xs text-slate-500">{{ $summary['count'] }} sales</p></x-card>
+        <x-card><p class="text-sm text-slate-500">Total Sales</p><p class="text-xl font-semibold">{{ money($summary['total']) }}</p><p class="text-xs text-slate-500">{{ $summary['count'] }} sales</p></x-card>
         <x-card><p class="text-sm text-slate-500">Cash</p><p class="text-xl font-semibold">{{ money($summary['cash']) }}</p></x-card>
         <x-card><p class="text-sm text-slate-500">Momo</p><p class="text-xl font-semibold">{{ money($summary['momo']) }}</p></x-card>
-        <x-card><p class="text-sm text-slate-500">Profit</p><p class="text-xl font-semibold">{{ money($summary['profit']) }}</p></x-card>
+        <x-card><p class="text-sm text-slate-500">Profit (after tax, cost, expenses)</p><p class="text-xl font-semibold">{{ money($summary['profit']) }}</p></x-card>
     </div>
     <x-card class="overflow-x-auto p-0" x-data="{ open: null }">
         <table class="shop-table week-table">

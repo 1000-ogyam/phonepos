@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
@@ -9,6 +10,9 @@ use App\Models\Dealer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Product;
+use App\Models\ProductUnit;
+use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Support\BranchContext;
 use Illuminate\Http\UploadedFile;
@@ -56,6 +60,14 @@ class TableExchange
                 'phone' => $this->field('Phone', false, ['mobile', 'tel', 'telephone', 'phone number']),
                 'notes' => $this->field('Notes', false, ['note']),
                 'branch' => $this->field('Branch', false, ['shop branch']),
+            ],
+            'inventory' => [
+                'product' => $this->field('SKU', true, ['product', 'product name', 'name', 'item', 'item name', 'code', 'item code', 'product code']),
+                'quantity' => $this->field('Quantity', false, ['qty', 'stock', 'on hand', 'units', 'qty on hand']),
+                'imeis' => $this->field('IMEIs', false, ['imei', 'serial', 'serials', 'imei numbers']),
+                'unit_cost' => $this->field('Unit cost', false, ['cost', 'buy', 'buy price', 'unit cost']),
+                'supplier' => $this->field('Supplier', false, ['vendor']),
+                'branch' => $this->field('Branch', false, ['shop', 'shop branch']),
             ],
             default => abort(404),
         };
@@ -156,7 +168,7 @@ class TableExchange
         if (in_array($type, ['customers', 'expenses'], true) && ! BranchContext::id()) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
-        if ($type === 'dealers' && ! BranchContext::id() && ! in_array('branch', $chosen, true)) {
+        if (in_array($type, ['dealers', 'inventory'], true) && ! BranchContext::id() && ! in_array('branch', $chosen, true)) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
 
@@ -196,6 +208,7 @@ class TableExchange
             'products' => 'product',
             'customers' => 'customer',
             'expenses' => 'expense',
+            'inventory' => 'stock line',
             default => 'dealer',
         })->plural($created);
         $message = "Imported {$created} {$label}.";
@@ -218,6 +231,7 @@ class TableExchange
             'customers' => $this->saveCustomer($values),
             'expenses' => $this->saveExpense($values, $user),
             'dealers' => $this->saveDealer($values, $user),
+            'inventory' => $this->saveInventory($values, $user),
             default => 'skipped',
         };
     }
@@ -369,6 +383,60 @@ class TableExchange
         return 'created';
     }
 
+    private function saveInventory(array $values, User $user): string
+    {
+        $branchId = BranchContext::id();
+        if ($user->isOwner() && trim($values['branch'] ?? '') !== '') {
+            $branchId = Branch::query()->where('name', trim($values['branch']))->value('id') ?: $branchId;
+        }
+        $needle = trim($values['product'] ?? '');
+        if (! $branchId || $needle === '') {
+            return 'skipped';
+        }
+
+        $product = Product::query()->where('sku', $needle)->first()
+            ?? Product::query()->where('name', $needle)->first();
+        if (! $product) {
+            return 'skipped';
+        }
+
+        $imeis = preg_split('/[\s,;|]+/', (string) ($values['imeis'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $quantity = trim($values['quantity'] ?? '') === '' ? 0 : (int) ($this->number($values['quantity']) ?? 0);
+        if ($product->tracksImei()) {
+            if ($imeis === []) {
+                return 'skipped';
+            }
+            $quantity = count($imeis);
+        } elseif ($quantity < 1) {
+            return 'skipped';
+        }
+
+        $cost = $this->number($values['unit_cost'] ?? '');
+        $payload = [
+            'purchased_on' => now()->toDateString(),
+            'notes' => 'Imported from a spreadsheet.',
+            'lines' => [[
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+                'unit_cost' => $cost ?? (float) $product->cost_price,
+                'imeis' => $product->tracksImei() ? implode("\n", $imeis) : '',
+            ]],
+        ];
+        $supplierName = trim($values['supplier'] ?? '');
+        if ($supplierName !== '') {
+            $supplier = Supplier::query()->where('name', $supplierName)->first();
+            if ($supplier) {
+                $payload['supplier_id'] = $supplier->id;
+            } else {
+                $payload['new_supplier'] = $supplierName;
+            }
+        }
+
+        app(PurchaseService::class)->receive($user, (int) $branchId, $payload);
+
+        return 'created';
+    }
+
     private function rows(string $type): array
     {
         return match ($type) {
@@ -395,8 +463,44 @@ class TableExchange
             'dealers' => Dealer::query()->with('branch')->forBranch()->orderBy('name')->get()->map(fn (Dealer $dealer) => [
                 $dealer->name, $dealer->shop_name, $dealer->location, $dealer->phone, $dealer->notes, $dealer->branch?->name,
             ])->all(),
+            'inventory' => $this->inventoryRows(),
             default => [],
         };
+    }
+
+    private function inventoryRows(): array
+    {
+        $branchId = BranchContext::id();
+        $branches = $branchId
+            ? Branch::query()->whereKey($branchId)->get()
+            : Branch::query()->where('is_active', true)->orderBy('name')->get();
+        $quantities = StockMovement::query()
+            ->selectRaw('product_id, branch_id, SUM(quantity) as qty')
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->groupBy('product_id', 'branch_id')
+            ->get()
+            ->keyBy(fn ($row) => $row->product_id.'-'.$row->branch_id);
+        $imeis = ProductUnit::query()
+            ->where('status', 'in_stock')
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->orderBy('imei')
+            ->get()
+            ->groupBy(fn ($unit) => $unit->product_id.'-'.$unit->branch_id);
+
+        $rows = [];
+        foreach (Product::query()->orderBy('name')->get() as $product) {
+            foreach ($branches as $branch) {
+                $key = $product->id.'-'.$branch->id;
+                $onHand = (int) ($quantities[$key]->qty ?? 0);
+                $serials = ($imeis[$key] ?? collect())->pluck('imei')->implode(' ');
+                if ($onHand <= 0 && $serials === '') {
+                    continue;
+                }
+                $rows[] = [$product->sku, $onHand > 0 ? $onHand : '', $serials, $product->cost_price, '', $branch->name];
+            }
+        }
+
+        return $rows;
     }
 
     public function suggest(array $headers, array $fields): array

@@ -4,6 +4,7 @@
         'products' => auth()->user()->hasPermission('products.manage'),
         'customers' => auth()->user()->hasPermission('customers.manage'),
         'dealers' => auth()->user()->hasPermission('dealers.manage'),
+        'inventory' => auth()->user()->hasPermission('inventory.manage'),
         default => true,
     };
     $needsBranch = $needsBranch ?? ($type !== 'products' && ! \App\Support\BranchContext::id());
@@ -18,7 +19,10 @@
             @csrf
             <p class="text-sm text-slate-600">Upload a CSV. When the column names differ from the shop, you match them before anything is saved.</p>
             @if ($needsBranch)
-                <p class="text-sm text-slate-600">Select a shop in the top bar first. Rows are saved to that shop.@if ($type === 'dealers') An owner can also include a Branch column.@endif</p>
+                <p class="text-sm text-slate-600">Select a shop in the top bar first. Rows are saved to that shop.@if (in_array($type, ['dealers', 'inventory'], true)) An owner can also include a Branch column.@endif</p>
+            @endif
+            @if ($type === 'inventory')
+                <p class="text-sm text-slate-600">Each row adds stock. It does not replace what is already in the shop. Match the product by SKU or name. Phones need IMEIs. Accessories need a quantity.</p>
             @endif
             @error('file')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
             @error('branch')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
