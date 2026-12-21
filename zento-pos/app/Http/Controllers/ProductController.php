@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductController extends Controller
 {
@@ -22,6 +23,7 @@ class ProductController extends Controller
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->filled('category') ? $request->integer('category') : null;
         $branchId = BranchContext::id();
+        $categories = Category::query()->withCount('products')->orderBy('name')->get();
         $products = Product::query()
             ->with(['category', 'brand'])
             ->withExists('movements')
@@ -43,10 +45,40 @@ class ProductController extends Controller
             'products' => $products,
             'search' => $search,
             'categoryId' => $categoryId,
+            'categoryName' => $categories->firstWhere('id', $categoryId)?->name,
             'stock' => $stock->onHandMap($branchId),
-            'categories' => Category::query()->orderBy('name')->get(),
+            'categories' => $categories,
             'brands' => Brand::query()->orderBy('name')->get(),
+            'trashCount' => Product::onlyTrashed()->count(),
         ]);
+    }
+
+    public function trash(): View
+    {
+        return view('products.trash', [
+            'products' => Product::onlyTrashed()->with('category')->orderBy('name')->paginate(10),
+        ]);
+    }
+
+    public function restore(int $product, ActivityLogger $log): RedirectResponse
+    {
+        $item = Product::onlyTrashed()->findOrFail($product);
+        $item->restore();
+        $log->log('product.restored', "Restored product {$item->name}", $item);
+
+        return redirect()->route('products.trash')->with('success', 'Product restored.');
+    }
+
+    public function template(): StreamedResponse
+    {
+        $headers = ['Name', 'SKU', 'Selling price', 'Cost price', 'Category', 'Brand', 'Model', 'Barcode', 'Reorder level', 'Tracking', 'Description', 'Active'];
+
+        return response()->streamDownload(function () use ($headers) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $headers);
+            fclose($out);
+        }, 'products-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function create(): View

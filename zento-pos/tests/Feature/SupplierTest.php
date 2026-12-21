@@ -43,6 +43,19 @@ class SupplierTest extends TestCase
 
         $supplier = Supplier::query()->where('name', 'Tema Wholesale')->first();
         $this->assertNotNull($supplier);
+        $this->assertNull($supplier->added_on);
+
+        $this->actingAs($manager)->put(route('suppliers.update', $supplier), [
+            'name' => 'Tema Wholesale',
+            'added_on' => '2026-12-01',
+            'phone' => '0244000099',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('2026-12-01', $supplier->fresh()->added_on->toDateString());
+        $this->actingAs($manager)->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee('01 Dec 2026')
+            ->assertDontSee('New purchase');
 
         $this->actingAs($manager)->post(route('purchases.store'), [
             'supplier_id' => $supplier->id,

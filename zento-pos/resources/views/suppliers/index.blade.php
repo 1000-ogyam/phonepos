@@ -3,7 +3,6 @@
 @section('content')
     <x-page-header title="Suppliers" subtitle="What the shop has bought, returned, and still owes.">
         @if (auth()->user()->hasPermission('suppliers.manage'))
-            @include('suppliers.partials.purchase-dialog', ['buttonClass' => 'btn-secondary'])
             <x-dialog title="Add supplier" name="supplier-create" :show="old('_modal') === 'supplier-create'">
                 <x-slot:trigger>
                     <button type="button" class="btn-primary" @click="open = true">Add supplier</button>
@@ -21,6 +20,7 @@
         <table class="shop-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
                 <th>Supplier</th>
+                <th>Date</th>
                 <th class="num">Purchased</th>
                 <th class="num">Returned</th>
                 <th class="num">Paid</th>
@@ -32,8 +32,14 @@
                     <tr class="border-t">
                         <td>
                             <a class="font-medium text-navy-800" href="{{ route('suppliers.show', $supplier) }}">{{ $supplier->name }}</a>
-                            <p class="text-xs text-slate-500">{{ $supplier->phone ?: 'No phone' }}@if (! $supplier->is_active) · Inactive @endif</p>
+                            <p class="text-xs text-slate-500">
+                                {{ $supplier->phone ?: 'No phone' }}
+                                @if (! $supplier->is_active)
+                                    · Inactive
+                                @endif
+                            </p>
                         </td>
+                        <td class="px-4 py-3">{{ $supplier->added_on?->format('d M Y') ?: '—' }}</td>
                         <td class="num">{{ money($supplier->purchasedTotal()) }}</td>
                         <td class="num">{{ money($supplier->returnedTotal()) }}</td>
                         <td class="num">{{ money($supplier->paidTotal()) }}</td>
@@ -59,7 +65,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No suppliers yet.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No suppliers yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

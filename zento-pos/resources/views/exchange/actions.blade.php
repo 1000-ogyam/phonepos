@@ -8,15 +8,22 @@
         default => true,
     };
     $needsBranch = $needsBranch ?? ($type !== 'products' && ! \App\Support\BranchContext::id());
+    $exportLabel = $exportLabel ?? 'Export';
+    $importLabel = $importLabel ?? 'Import';
+    $exportQuery = $exportQuery ?? [];
+    $importCategory = $importCategory ?? null;
 @endphp
-<a href="{{ route($type.'.export') }}" class="btn-secondary">Export</a>
+<a href="{{ route($type.'.export', $exportQuery) }}" class="btn-secondary">{{ $exportLabel }}</a>
 @if ($canImport)
-    <x-dialog title="Import {{ $label }}" name="import-{{ $type }}" :show="$errors->has('file') || $errors->has('branch')">
+    <x-dialog title="{{ $importLabel }}" name="import-{{ $type }}" :show="$errors->has('file') || $errors->has('branch')">
         <x-slot:trigger>
-            <button type="button" class="btn-secondary" @click="open = true">Import</button>
+            <button type="button" class="btn-secondary" @click="open = true">{{ $importLabel }}</button>
         </x-slot:trigger>
         <form method="POST" action="{{ route($type.'.import') }}" enctype="multipart/form-data" class="space-y-3">
             @csrf
+            @if ($importCategory)
+                <input type="hidden" name="category" value="{{ $importCategory }}">
+            @endif
             <p class="text-sm text-slate-600">Upload a CSV. When the column names differ from the shop, you match them before anything is saved.</p>
             @if ($needsBranch)
                 <p class="text-sm text-slate-600">Select a shop in the top bar first. Rows are saved to that shop.@if (in_array($type, ['dealers', 'inventory'], true)) An owner can also include a Branch column.@endif</p>

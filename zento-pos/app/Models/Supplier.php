@@ -8,11 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Supplier extends Model
 {
-    protected $fillable = ['name', 'phone', 'email', 'address', 'notes', 'is_active'];
+    protected $fillable = ['name', 'added_on', 'phone', 'email', 'address', 'notes', 'is_active'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+            'added_on' => 'date',
+        ];
     }
 
     public function purchases(): HasMany

@@ -67,6 +67,16 @@ class InventoryHistoryTest extends TestCase
             ->assertSee('PO-0001')
             ->assertSee('Tema Wholesale');
 
+        $purchasesPage = $this->actingAs($manager)->get(route('inventory.purchases'))->getContent();
+        $this->assertMatchesRegularExpression(
+            '/href="'.preg_quote(route('inventory.purchases'), '/').'"[^>]*aria-current="page"/',
+            $purchasesPage
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/href="'.preg_quote(route('inventory.index'), '/').'"[^>]*aria-current="page"/',
+            $purchasesPage
+        );
+
         $this->actingAs($manager)
             ->get(route('inventory.purchases.show', $purchase))
             ->assertOk()

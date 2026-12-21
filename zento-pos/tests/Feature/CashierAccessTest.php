@@ -33,6 +33,7 @@ class CashierAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Out of Stock')
             ->assertSee('Remaining Stock')
+            ->assertSee('Purchases')
             ->assertDontSee('Record Movement');
 
         $this->actingAs($cashier)->get(route('customers.index'))

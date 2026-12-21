@@ -54,6 +54,9 @@ $register = function () {
             Route::post('/products/import', [ExchangeController::class, 'upload'])->defaults('type', 'products')->name('products.import');
             Route::get('/products/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'products')->name('products.import.map');
             Route::post('/products/import/{token}', [ExchangeController::class, 'commit'])->defaults('type', 'products')->name('products.import.commit');
+            Route::get('/products/template', [ProductController::class, 'template'])->name('products.template');
+            Route::get('/products/trash', [ProductController::class, 'trash'])->name('products.trash');
+            Route::post('/products/{product}/restore', [ProductController::class, 'restore'])->name('products.restore');
             Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
             Route::post('/products', [ProductController::class, 'store'])->name('products.store');
             Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');

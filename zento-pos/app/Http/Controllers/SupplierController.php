@@ -106,6 +106,7 @@ class SupplierController extends Controller
     {
         return [
             'name' => $request->input('name'),
+            'added_on' => $request->input('added_on') ?: null,
             'phone' => $request->input('phone'),
             'email' => $request->input('email'),
             'address' => $request->input('address'),

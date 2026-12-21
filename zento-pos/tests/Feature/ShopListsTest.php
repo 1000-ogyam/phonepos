@@ -73,7 +73,8 @@ class ShopListsTest extends TestCase
             ->assertOk()
             ->assertSee('Customer Name')
             ->assertSee('IMEI')
-            ->assertSee('Balance Owed');
+            ->assertSee('Balance Owed')
+            ->assertSee('customers-table', false);
 
         $this->actingAs($owner)
             ->get(route('inventory.index'))
@@ -84,14 +85,25 @@ class ShopListsTest extends TestCase
             ->assertSee('Total Stocked')
             ->assertSee('Remaining Stock')
             ->assertSee('Started with')
-            ->assertSee('Stock History');
+            ->assertSee('Stock History')
+            ->assertSee('Record Movement')
+            ->assertDontSee('>Purchases</a>', false);
 
         $this->actingAs($owner)
             ->get(route('products.index'))
             ->assertOk()
+            ->assertSee('Manage your product catalog')
             ->assertSee('Profit')
+            ->assertSee('Stock')
+            ->assertSee('Status')
             ->assertSee('Actions')
             ->assertSee('Category')
-            ->assertSee('Delete');
+            ->assertSee('Open')
+            ->assertSee('Add Product')
+            ->assertDontSee('Label')
+            ->assertSee('Trash')
+            ->assertSee('Template')
+            ->assertSee('Delete')
+            ->assertDontSee('On hand');
     }
 }

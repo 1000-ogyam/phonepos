@@ -73,11 +73,11 @@ class TableExchange
         };
     }
 
-    public function export(string $type): StreamedResponse
+    public function export(string $type, ?int $categoryId = null): StreamedResponse
     {
         $fields = $this->fields($type);
         $headers = array_map(fn (array $field) => $field['label'], $fields);
-        $rows = $this->rows($type);
+        $rows = $this->rows($type, $categoryId);
 
         return response()->streamDownload(function () use ($headers, $rows) {
             $out = fopen('php://output', 'w');
@@ -90,7 +90,7 @@ class TableExchange
         }, $type.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function preview(string $type, UploadedFile $file, User $user): array
+    public function preview(string $type, UploadedFile $file, User $user, ?int $categoryId = null): array
     {
         $parsed = $this->read($file->getRealPath() ?: $file->getPathname());
         if ($parsed['headers'] === []) {
@@ -120,6 +120,7 @@ class TableExchange
             'headers' => $parsed['headers'],
             'rows' => array_slice($parsed['rows'], 0, 3),
             'suggested' => $suggested,
+            'category_id' => $categoryId,
         ]]);
 
         return [
@@ -184,6 +185,9 @@ class TableExchange
             }
             if (implode('', $values) === '') {
                 continue;
+            }
+            if ($type === 'products' && empty($values['category']) && ! empty($sheet['category_id'])) {
+                $values['category'] = (string) (Category::query()->whereKey($sheet['category_id'])->value('name') ?? '');
             }
             try {
                 $result = $this->save($type, $values, $user);
@@ -437,10 +441,10 @@ class TableExchange
         return 'created';
     }
 
-    private function rows(string $type): array
+    private function rows(string $type, ?int $categoryId = null): array
     {
         return match ($type) {
-            'products' => Product::query()->with(['category', 'brand'])->orderBy('name')->get()->map(fn (Product $product) => [
+            'products' => Product::query()->with(['category', 'brand'])->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))->orderBy('name')->get()->map(fn (Product $product) => [
                 $product->name,
                 $product->sku,
                 $product->selling_price,

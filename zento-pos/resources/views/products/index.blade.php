@@ -1,12 +1,29 @@
 @extends('layouts.app')
 @section('title', 'Products')
 @section('content')
-    <x-page-header title="Products" subtitle="Phones are tracked by IMEI. Accessories are tracked by quantity.">
-        @include('exchange.actions', ['type' => 'products', 'label' => 'products'])
-        @if (auth()->user()->hasPermission('products.manage'))
-            <x-dialog title="Add product" name="product-create" :show="old('_modal') === 'product-create'" size="max-w-2xl">
+    @php
+        $canManage = auth()->user()->hasPermission('products.manage');
+        $query = fn (array $extra = []) => array_filter(array_merge(['q' => $search, 'category' => $categoryId], $extra), fn ($value) => $value !== null && $value !== '');
+        $exportLabel = $categoryName ? 'Export '.$categoryName : 'Export';
+        $importLabel = $categoryName ? 'Import to '.$categoryName : 'Import';
+    @endphp
+    <x-page-header title="Products" subtitle="Manage your product catalog">
+        @if ($canManage)
+            <a href="{{ route('products.trash') }}" class="btn-secondary">Trash ({{ $trashCount }})</a>
+            <a href="{{ route('products.template') }}" class="btn-secondary">Template</a>
+        @endif
+        @include('exchange.actions', [
+            'type' => 'products',
+            'label' => $categoryName ?: 'products',
+            'exportLabel' => $exportLabel,
+            'importLabel' => $importLabel,
+            'exportQuery' => $categoryId ? ['category' => $categoryId] : [],
+            'importCategory' => $categoryId,
+        ])
+        @if ($canManage)
+            <x-dialog title="Add Product" name="product-create" :show="old('_modal') === 'product-create'" size="max-w-2xl">
                 <x-slot:trigger>
-                    <button type="button" class="btn-primary" @click="open = true">Add product</button>
+                    <button type="button" class="btn-primary" @click="open = true">Add Product</button>
                 </x-slot:trigger>
                 @include('products.partials.fields', [
                     'product' => new \App\Models\Product(['track_type' => 'quantity', 'is_active' => true, 'reorder_level' => 2]),
@@ -17,53 +34,65 @@
             </x-dialog>
         @endif
     </x-page-header>
-    <form method="GET" data-live class="mb-4 flex flex-wrap gap-2">
+    <div class="mb-4 flex flex-wrap gap-2">
+        @foreach ($categories as $category)
+            <a href="{{ route('products.index', $query(['category' => $category->id])) }}" class="{{ $categoryId === $category->id ? 'btn-primary' : 'btn-secondary' }}">{{ $category->name }} ({{ $category->products_count }})</a>
+        @endforeach
+    </div>
+    <form method="GET" data-live class="mb-4 flex flex-wrap items-center gap-2">
+        @if ($categoryId)
+            <input type="hidden" name="category" value="{{ $categoryId }}">
+        @endif
         <label class="sr-only" for="q">Search products</label>
-        <input id="q" name="q" value="{{ $search }}" placeholder="Name, model, SKU, barcode, category" class="w-full max-w-md rounded-lg border-slate-300 text-sm">
-        <select name="category" class="rounded-lg border-slate-300 text-sm">
-            <option value="">All categories</option>
-            @foreach ($categories as $category)
-                <option value="{{ $category->id }}" @selected($categoryId == $category->id)>{{ $category->name }}</option>
-            @endforeach
-        </select>
+        <input id="q" name="q" value="{{ $search }}" placeholder="Search by name or SKU" class="w-full max-w-md rounded-lg border-slate-300 text-sm">
+        <a href="{{ route('products.index') }}" class="{{ $categoryId || $search !== '' ? 'btn-secondary' : 'btn-primary' }}">All</a>
     </form>
     <x-card class="overflow-x-auto p-0">
         <table class="shop-table">
             <thead><tr>
                 <th>Product</th>
-                <th>Category</th>
                 <th>SKU</th>
-                <th>Type</th>
-                <th class="num">Cost</th>
+                <th>Category</th>
                 <th class="num">Price</th>
                 <th class="num">Profit</th>
-                <th class="num">On hand</th>
+                <th class="num">Stock</th>
+                <th>Status</th>
                 <th class="actions">Actions</th>
             </tr></thead>
             <tbody>
                 @forelse ($products as $product)
-                    @php $qty = $stock[$product->id] ?? 0; @endphp
+                    @php
+                        $qty = $stock[$product->id] ?? 0;
+                        $price = (float) $product->selling_price;
+                        $profit = $price - (float) $product->cost_price;
+                        $margin = $price > 0 ? (int) round($profit / $price * 100) : 0;
+                    @endphp
                     <tr>
                         <td>
-                            <p class="name">{{ $product->name }}</p>
+                            <a class="name text-navy-800" href="{{ route('products.show', $product) }}">{{ $product->name }}</a>
                             <p class="meta">{{ trim(($product->brand?->name ?? '').' '.($product->model ?? '')) }}</p>
                         </td>
-                        <td>{{ $product->category?->name ?? '—' }}</td>
                         <td class="sku">{{ $product->sku }}</td>
-                        <td>{{ $product->track_type === 'imei' ? 'IMEI' : 'Quantity' }}</td>
-                        <td class="num">{{ money($product->cost_price) }}</td>
+                        <td>{{ $product->category?->name ?? '—' }}</td>
                         <td class="num">{{ money($product->selling_price) }}</td>
-                        <td class="num">{{ money((float) $product->selling_price - (float) $product->cost_price) }}</td>
+                        <td class="num">{{ money($profit) }} ({{ $margin }}%)</td>
                         <td class="num">
                             {{ $qty }}
                             @if ($qty <= $product->reorder_level)
                                 <x-badge tone="amber">Low stock</x-badge>
                             @endif
                         </td>
+                        <td>
+                            @if ($product->is_active)
+                                <x-badge tone="green">Active</x-badge>
+                            @else
+                                <x-badge>Inactive</x-badge>
+                            @endif
+                        </td>
                         <td class="actions">
-                            @if (auth()->user()->hasPermission('products.manage'))
+                            @if ($canManage)
                                 <button type="button" class="text-navy-800" @click="$dispatch('dialog-open', 'product-{{ $product->id }}')">Edit</button>
-                                <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" data-confirm="Delete {{ $product->name }}?">
+                                <form method="POST" action="{{ route('products.destroy', $product) }}" class="inline" data-confirm="Move {{ $product->name }} to trash?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="text-rose-700">Delete</button>
@@ -73,13 +102,13 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="empty">No products yet.</td></tr>
+                    <tr><td colspan="8" class="empty">No products yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </x-card>
     <div class="mt-3">{{ $products->links() }}</div>
-    @if (auth()->user()->hasPermission('products.manage'))
+    @if ($canManage)
         @foreach ($products as $product)
             <x-dialog title="Edit {{ $product->name }}" name="product-{{ $product->id }}" :show="old('_modal') === 'product-'.$product->id" size="max-w-2xl">
                 @include('products.partials.fields', [

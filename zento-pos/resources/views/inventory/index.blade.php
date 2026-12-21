@@ -20,7 +20,6 @@
                 @include('inventory.partials.adjust', ['inDialog' => true])
             </x-dialog>
         @endif
-        <a href="{{ route('inventory.purchases') }}" class="btn-secondary">Purchases</a>
         @if (auth()->user()->hasPermission('suppliers.view'))
             <a href="{{ route('suppliers.index') }}" class="btn-secondary">Suppliers</a>
         @endif

@@ -16,7 +16,9 @@ class ExchangeController extends Controller
         $type = $this->type($request);
         $this->guard($type, false);
 
-        return $exchange->export($type);
+        $categoryId = $type === 'products' && $request->filled('category') ? $request->integer('category') : null;
+
+        return $exchange->export($type, $categoryId);
     }
 
     public function upload(Request $request, TableExchange $exchange): RedirectResponse
@@ -31,7 +33,7 @@ class ExchangeController extends Controller
             throw ValidationException::withMessages(['file' => 'Upload a CSV file.']);
         }
 
-        $preview = $exchange->preview($type, $request->file('file'), $request->user());
+        $preview = $exchange->preview($type, $request->file('file'), $request->user(), $type === 'products' && $request->filled('category') ? $request->integer('category') : null);
         if ($preview['ready']) {
             $message = $exchange->commit($type, $preview['token'], $preview['suggested'], $request->user());
 

@@ -23,7 +23,7 @@
     </x-page-header>
     <form method="GET" data-live class="mb-4"><input name="q" value="{{ $search }}" placeholder="Name, phone, email, receipt, or IMEI" class="w-full max-w-md rounded-lg border-slate-300 text-sm"></form>
     <x-card class="overflow-x-auto p-0">
-        <table class="shop-table" style="min-width:72rem">
+        <table class="shop-table customers-table">
             <thead class="bg-slate-50 text-left text-slate-500"><tr>
                 <th>Phone</th>
                 <th>IMEI</th>

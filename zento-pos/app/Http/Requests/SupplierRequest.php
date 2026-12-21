@@ -15,6 +15,7 @@ class SupplierRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:150'],
+            'added_on' => ['nullable', 'date'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'address' => ['nullable', 'string', 'max:250'],

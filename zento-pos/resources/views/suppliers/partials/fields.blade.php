@@ -12,6 +12,7 @@
     <input type="hidden" name="_record" value="{{ $supplier->exists ? $supplier->id : '' }}">
     @if ($mine)<x-form-errors />@endif
     <x-field label="Name" name="name" :id="$prefix.'-name'" :value="$pick('name', $supplier->name)" :show-error="$mine" raw required />
+    <x-field label="Date" name="added_on" :id="$prefix.'-added-on'" type="date" :value="$pick('added_on', $supplier->added_on?->toDateString())" :show-error="$mine" raw />
     <x-field label="Phone" name="phone" :id="$prefix.'-phone'" :value="$pick('phone', $supplier->phone)" :show-error="$mine" raw />
     <x-field label="Email" name="email" :id="$prefix.'-email'" type="email" :value="$pick('email', $supplier->email)" :show-error="$mine" raw />
     <x-field label="Address" name="address" :id="$prefix.'-address'" :value="$pick('address', $supplier->address)" :show-error="$mine" raw />
