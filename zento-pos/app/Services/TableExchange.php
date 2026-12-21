@@ -178,6 +178,9 @@ class TableExchange
         if (in_array($type, ['customers', 'expenses'], true) && ! BranchContext::id()) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
+        if ($type === 'products' && (in_array('stock', $chosen, true) || in_array('quantity', $chosen, true)) && ! BranchContext::id()) {
+            $this->reject('branch', 'Select a branch in the top bar before importing stock.');
+        }
         if (in_array($type, ['dealers', 'inventory'], true) && ! BranchContext::id() && ! in_array('branch', $chosen, true)) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
@@ -240,7 +243,7 @@ class TableExchange
     private function save(string $type, array $values, User $user): string
     {
         return match ($type) {
-            'products' => $this->saveProduct($values),
+            'products' => $this->saveProduct($values, $user),
             'customers' => $this->saveCustomer($values),
             'expenses' => $this->saveExpense($values, $user),
             'dealers' => $this->saveDealer($values, $user),
@@ -249,11 +252,51 @@ class TableExchange
         };
     }
 
-    private function saveProduct(array $values): string
+    private function saveProduct(array $values, User $user): string
     {
         $product = $this->writeProduct($values);
+        if (! $product) {
+            return 'skipped';
+        }
 
-        return $product?->wasRecentlyCreated ? 'created' : ($product ? 'updated' : 'skipped');
+        $this->receiveOpeningStock($product, $values, $user);
+
+        return $product->wasRecentlyCreated ? 'created' : 'updated';
+    }
+
+    private function receiveOpeningStock(Product $product, array $values, User $user): void
+    {
+        $branchId = BranchContext::id();
+        $raw = array_key_exists('stock', $values) ? $values['stock'] : ($values['quantity'] ?? '');
+        $quantity = trim((string) $raw) === '' ? 0 : (int) ($this->number((string) $raw) ?? 0);
+        if (! $branchId || $quantity < 1 || $product->tracksImei()) {
+            return;
+        }
+        if (app(StockService::class)->onHand($product->id, $branchId) > 0) {
+            return;
+        }
+
+        $payload = [
+            'purchased_on' => now()->toDateString(),
+            'notes' => 'Imported from a spreadsheet.',
+            'lines' => [[
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+                'unit_cost' => $this->number($values['cost_price'] ?? '') ?? (float) $product->cost_price,
+                'imeis' => '',
+            ]],
+        ];
+        $supplierName = trim($values['supplier'] ?? '');
+        if ($supplierName !== '') {
+            $supplier = Supplier::query()->where('name', $supplierName)->first();
+            if ($supplier) {
+                $payload['supplier_id'] = $supplier->id;
+            } else {
+                $payload['new_supplier'] = $supplierName;
+            }
+        }
+
+        app(PurchaseService::class)->receive($user, $branchId, $payload);
     }
 
     private function writeProduct(array $values): ?Product

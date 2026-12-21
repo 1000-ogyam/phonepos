@@ -158,7 +158,12 @@ class ExchangeTest extends TestCase
             ."IPH0NE 15PRO MAX 256GIG UNLOCK SIM,PHONE,0038,,8100,8500,1,0,1BARON,Active\n"
             ."IPHONE 16PRO MAX 256GIG (ACTIVE) IN BOX,PHONE,004,,9800,10400,0,0,1BARON,Active\n";
 
-        $this->actingAs($owner)->post(route('products.import'), [
+        $this->actingAs($owner)->from(route('products.index'))->post(route('products.import'), [
+            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
+        ])->assertRedirect(route('products.index'))->assertSessionHasErrors('branch');
+        $this->assertDatabaseMissing('products', ['sku' => '001']);
+
+        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('products.import'), [
             'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
         ])->assertRedirect(route('products.index'))->assertSessionHas('success');
 
@@ -171,22 +176,23 @@ class ExchangeTest extends TestCase
         $this->assertSame(0, $first->reorder_level);
         $this->assertTrue($first->is_active);
         $this->assertSame('quantity', $first->track_type);
-        $this->assertSame(0, app(StockService::class)->onHand($first->id));
+        $this->assertSame(1, app(StockService::class)->onHand($first->id, $manager->branch_id));
+        $this->assertSame(12, app(StockService::class)->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
 
         $this->assertTrue(Product::query()->where('sku', '0038')->where('name', 'IPHONE 14 128GIG UNLOCK')->exists());
         $this->assertTrue(Product::query()->where('sku', '0038-2')->where('name', 'IPH0NE 15PRO MAX 256GIG UNLOCK SIM')->exists());
         $this->assertTrue(Product::query()->where('sku', '004')->where('name', 'IPHONE 16PRO MAX 256GIG (ACTIVE) IN BOX')->exists());
 
         $stock = app(StockService::class);
-        $this->actingAs($manager)->post(route('inventory.import'), [
-            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
-        ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
-
-        $this->assertSame(1, $stock->onHand($first->id, $manager->branch_id));
-        $this->assertSame(12, $stock->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
         $this->assertSame(1, $stock->onHand(Product::query()->where('sku', '0038-2')->value('id'), $manager->branch_id));
         $this->assertSame(0, $stock->onHand(Product::query()->where('sku', '004')->value('id'), $manager->branch_id));
         $this->assertDatabaseHas('suppliers', ['name' => '1BARON']);
+
+        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('products.import'), [
+            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
+        ])->assertRedirect(route('products.index'))->assertSessionHas('success');
+        $this->assertSame(1, $stock->onHand($first->id, $manager->branch_id));
+        $this->assertSame(12, $stock->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
 
         $fresh = "Name,Category,SKU,Barcode,CostPrice,SellingPrice,Stock,MinStock,Supplier,Status\n"
             ."IPHONE 12 - 64GIG UNLOCK,PHONES,0025,,2120,2500,11,3,1BARON,Active\n";

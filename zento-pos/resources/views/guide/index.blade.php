@@ -104,7 +104,7 @@
             <h2>Products and stock</h2>
             <ol class="list-decimal">
                 <li>On Products, choose Add product. Give it a name, category, cost, and selling price. Profit on that list is the selling price minus the cost.</li>
-                <li>Export downloads the product list. Import reads a CSV back in. Columns such as CostPrice, SellingPrice, MinStock, and Status are recognised. If the column names differ, match them before the rows are saved. A matching SKU updates that product when the name is the same. A repeated SKU with a different name is saved as its own product.</li>
+                <li>Export downloads the product list. Import reads a CSV back in. Columns such as CostPrice, SellingPrice, Stock, MinStock, and Status are recognised. Select a shop first when the file includes Stock. The Stock count is added when that product is still at zero in the shop. If the column names differ, match them before the rows are saved. A matching SKU updates that product when the name is the same. A repeated SKU with a different name is saved as its own product.</li>
                 <li>Phones are tracked by IMEI. Cables, cases, and other accessories are tracked by quantity. That choice locks after the first stock movement.</li>
                 <li>Delete a product only when none are still on hand. Delete a dealer only when they are not still holding phones.</li>
                 <li>Inventory shows Total Stocked, Total Sold, Remaining Stock, Stock Value (Cost), Stock Value (Retail), Low Stock Items, and Out of Stock. Phones, Accessories, or All limits the figures.</li>
