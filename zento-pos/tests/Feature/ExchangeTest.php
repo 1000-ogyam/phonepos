@@ -147,6 +147,60 @@ class ExchangeTest extends TestCase
         $this->assertTrue(ProductUnit::query()->where('imei', '359111111111111')->where('branch_id', $manager->branch_id)->where('status', 'in_stock')->exists());
     }
 
+    public function test_phone_product_file_imports_on_products_and_inventory(): void
+    {
+        $owner = User::query()->where('email', 'owner@zentopos.test')->first();
+        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $phones = \App\Models\Category::query()->where('name', 'Phones')->first();
+        $csv = "Name,Category,SKU,Barcode,CostPrice,SellingPrice,Stock,MinStock,Supplier,Status\n"
+            ."IPHONE 17PRO MAX 256GIG SIM (N0N ACTIVE),PHONE,001,,15700,16200,1,0,1BARON,Active\n"
+            ." IPHONE 14 128GIG UNLOCK ,PHONE,0038,,3600,3950,12,0,1BARON,Active\n"
+            ."IPH0NE 15PRO MAX 256GIG UNLOCK SIM,PHONE,0038,,8100,8500,1,0,1BARON,Active\n"
+            ."IPHONE 16PRO MAX 256GIG (ACTIVE) IN BOX,PHONE,004,,9800,10400,0,0,1BARON,Active\n";
+
+        $this->actingAs($owner)->post(route('products.import'), [
+            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
+        ])->assertRedirect(route('products.index'))->assertSessionHas('success');
+
+        $first = Product::query()->where('sku', '001')->first();
+        $this->assertNotNull($first);
+        $this->assertSame('IPHONE 17PRO MAX 256GIG SIM (N0N ACTIVE)', $first->name);
+        $this->assertSame($phones->id, $first->category_id);
+        $this->assertSame('15700.00', $first->cost_price);
+        $this->assertSame('16200.00', $first->selling_price);
+        $this->assertSame(0, $first->reorder_level);
+        $this->assertTrue($first->is_active);
+        $this->assertSame('quantity', $first->track_type);
+        $this->assertSame(0, app(StockService::class)->onHand($first->id));
+
+        $this->assertTrue(Product::query()->where('sku', '0038')->where('name', 'IPHONE 14 128GIG UNLOCK')->exists());
+        $this->assertTrue(Product::query()->where('sku', '0038-2')->where('name', 'IPH0NE 15PRO MAX 256GIG UNLOCK SIM')->exists());
+        $this->assertTrue(Product::query()->where('sku', '004')->where('name', 'IPHONE 16PRO MAX 256GIG (ACTIVE) IN BOX')->exists());
+
+        $stock = app(StockService::class);
+        $this->actingAs($manager)->post(route('inventory.import'), [
+            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
+        ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
+
+        $this->assertSame(1, $stock->onHand($first->id, $manager->branch_id));
+        $this->assertSame(12, $stock->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
+        $this->assertSame(1, $stock->onHand(Product::query()->where('sku', '0038-2')->value('id'), $manager->branch_id));
+        $this->assertSame(0, $stock->onHand(Product::query()->where('sku', '004')->value('id'), $manager->branch_id));
+        $this->assertDatabaseHas('suppliers', ['name' => '1BARON']);
+
+        $fresh = "Name,Category,SKU,Barcode,CostPrice,SellingPrice,Stock,MinStock,Supplier,Status\n"
+            ."IPHONE 12 - 64GIG UNLOCK,PHONES,0025,,2120,2500,11,3,1BARON,Active\n";
+        $before = Product::query()->count();
+        $this->actingAs($manager)->post(route('inventory.import'), [
+            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $fresh),
+        ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
+        $created = Product::query()->where('sku', '0025')->first();
+        $this->assertNotNull($created);
+        $this->assertSame($phones->id, $created->category_id);
+        $this->assertSame($before + 1, Product::query()->count());
+        $this->assertSame(11, $stock->onHand($created->id, $manager->branch_id));
+    }
+
     private function keepSession($response): static
     {
         $cookie = $response->getCookie(config('session.cookie'));

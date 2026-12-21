@@ -29,16 +29,19 @@ class TableExchange
             'products' => [
                 'name' => $this->field('Name', true, ['product', 'item', 'item name', 'product name']),
                 'sku' => $this->field('SKU', true, ['code', 'item code', 'product code']),
-                'selling_price' => $this->field('Selling price', true, ['price', 'sell price', 'retail', 'retail price']),
-                'cost_price' => $this->field('Cost price', true, ['cost', 'buy', 'buy price', 'unit cost']),
+                'selling_price' => $this->field('Selling price', true, ['price', 'sell price', 'sellingprice', 'retail', 'retail price']),
+                'cost_price' => $this->field('Cost price', true, ['cost', 'costprice', 'buy', 'buy price', 'unit cost']),
                 'category' => $this->field('Category', false, ['group']),
                 'brand' => $this->field('Brand', false, ['make']),
                 'model' => $this->field('Model'),
                 'barcode' => $this->field('Barcode', false, ['bar code']),
-                'reorder_level' => $this->field('Reorder level', false, ['reorder', 'min stock']),
+                'reorder_level' => $this->field('Reorder level', false, ['reorder', 'min stock', 'minstock']),
                 'track_type' => $this->field('Tracking', false, ['track', 'track type']),
                 'description' => $this->field('Description', false, ['details']),
                 'is_active' => $this->field('Active', false, ['status']),
+                'stock' => $this->field('Stock', false, ['quantity', 'qty', 'on hand'], true),
+                'supplier' => $this->field('Supplier', false, ['vendor'], true),
+                'imeis' => $this->field('IMEIs', false, ['imei', 'serial', 'serials', 'imei numbers'], true),
             ],
             'customers' => [
                 'name' => $this->field('Name', true, ['customer', 'customer name']),
@@ -63,9 +66,15 @@ class TableExchange
             ],
             'inventory' => [
                 'product' => $this->field('SKU', true, ['product', 'product name', 'name', 'item', 'item name', 'code', 'item code', 'product code']),
+                'name' => $this->field('Name', false, ['product name', 'item name'], true),
                 'quantity' => $this->field('Quantity', false, ['qty', 'stock', 'on hand', 'units', 'qty on hand']),
                 'imeis' => $this->field('IMEIs', false, ['imei', 'serial', 'serials', 'imei numbers']),
-                'unit_cost' => $this->field('Unit cost', false, ['cost', 'buy', 'buy price', 'unit cost']),
+                'unit_cost' => $this->field('Unit cost', false, ['cost', 'cost price', 'costprice', 'buy', 'buy price']),
+                'selling_price' => $this->field('Selling price', false, ['price', 'sell price', 'sellingprice', 'retail', 'retail price'], true),
+                'category' => $this->field('Category', false, ['group'], true),
+                'barcode' => $this->field('Barcode', false, ['bar code'], true),
+                'reorder_level' => $this->field('Reorder level', false, ['reorder', 'min stock', 'minstock'], true),
+                'is_active' => $this->field('Active', false, ['status'], true),
                 'supplier' => $this->field('Supplier', false, ['vendor']),
                 'branch' => $this->field('Branch', false, ['shop', 'shop branch']),
             ],
@@ -75,7 +84,7 @@ class TableExchange
 
     public function export(string $type, ?int $categoryId = null): StreamedResponse
     {
-        $fields = $this->fields($type);
+        $fields = array_filter($this->fields($type), fn (array $field) => empty($field['import_only']));
         $headers = array_map(fn (array $field) => $field['label'], $fields);
         $rows = $this->rows($type, $categoryId);
 
@@ -242,15 +251,23 @@ class TableExchange
 
     private function saveProduct(array $values): string
     {
-        $name = trim($values['name'] ?? '');
+        $product = $this->writeProduct($values);
+
+        return $product?->wasRecentlyCreated ? 'created' : ($product ? 'updated' : 'skipped');
+    }
+
+    private function writeProduct(array $values): ?Product
+    {
+        $name = $this->label($values['name'] ?? '');
         $sku = trim($values['sku'] ?? '');
         $price = $this->number($values['selling_price'] ?? '');
         $cost = $this->number($values['cost_price'] ?? '');
         if ($name === '' || $sku === '' || $price === null || $cost === null) {
-            return 'skipped';
+            return null;
         }
 
-        $product = Product::withTrashed()->where('sku', $sku)->first();
+        $product = $this->productFor($sku, $name);
+        $sku = $product?->sku ?: $this->freeSku($sku, $name);
         $data = [
             'name' => Str::limit($name, 150, ''),
             'sku' => Str::limit($sku, 50, ''),
@@ -275,12 +292,15 @@ class TableExchange
             $data['is_active'] = $this->truthy($values['is_active']);
         }
         if (! $product || ! $product->movements()->exists()) {
-            $data['track_type'] = $this->track($values['track_type'] ?? '');
+            $category = isset($data['category_id'])
+                ? (string) Category::query()->whereKey($data['category_id'])->value('name')
+                : (string) ($product?->category?->name ?? '');
+            $data['track_type'] = $this->trackFor($values, $category, $name);
         }
         if (! empty($data['barcode'])) {
             $taken = Product::withTrashed()->where('barcode', $data['barcode'])->when($product, fn ($query) => $query->whereKeyNot($product->id))->exists();
             if ($taken) {
-                return 'skipped';
+                return null;
             }
         }
 
@@ -290,12 +310,10 @@ class TableExchange
             }
             $product->update($data);
 
-            return 'updated';
+            return $product->fresh();
         }
 
-        Product::query()->create($data);
-
-        return 'created';
+        return Product::query()->create($data);
     }
 
     private function saveCustomer(array $values): string
@@ -393,13 +411,37 @@ class TableExchange
         if ($user->isOwner() && trim($values['branch'] ?? '') !== '') {
             $branchId = Branch::query()->where('name', trim($values['branch']))->value('id') ?: $branchId;
         }
+        $sku = trim($values['sku'] ?? '');
+        $name = $this->label($values['name'] ?? '');
         $needle = trim($values['product'] ?? '');
-        if (! $branchId || $needle === '') {
+        if ($sku === '' && $needle !== '') {
+            $sku = $needle;
+        }
+        if ($name === '' && $needle !== '' && $needle !== $sku) {
+            $name = $this->label($needle);
+        }
+        if (! $branchId || ($sku === '' && $name === '' && $needle === '')) {
             return 'skipped';
         }
 
-        $product = Product::query()->where('sku', $needle)->first()
-            ?? Product::query()->where('name', $needle)->first();
+        $product = $this->findStockProduct($sku, $name, $needle);
+        $created = false;
+        if (! $product) {
+            $product = $this->writeProduct([
+                'name' => $name !== '' ? $name : $needle,
+                'sku' => $sku !== '' ? $sku : $needle,
+                'selling_price' => $values['selling_price'] ?? '',
+                'cost_price' => $values['unit_cost'] ?? ($values['cost_price'] ?? ''),
+                'category' => $values['category'] ?? '',
+                'barcode' => $values['barcode'] ?? '',
+                'reorder_level' => $values['reorder_level'] ?? '',
+                'is_active' => $values['is_active'] ?? '',
+                'track_type' => $values['track_type'] ?? '',
+                'quantity' => $values['quantity'] ?? '',
+                'imeis' => $values['imeis'] ?? '',
+            ]);
+            $created = (bool) $product;
+        }
         if (! $product) {
             return 'skipped';
         }
@@ -408,11 +450,11 @@ class TableExchange
         $quantity = trim($values['quantity'] ?? '') === '' ? 0 : (int) ($this->number($values['quantity']) ?? 0);
         if ($product->tracksImei()) {
             if ($imeis === []) {
-                return 'skipped';
+                return $created ? 'created' : 'skipped';
             }
             $quantity = count($imeis);
         } elseif ($quantity < 1) {
-            return 'skipped';
+            return $created ? 'created' : 'updated';
         }
 
         $cost = $this->number($values['unit_cost'] ?? '');
@@ -526,6 +568,43 @@ class TableExchange
             }
         }
 
+        if (isset($fields['product'])) {
+            $map = $this->preferSku($headers, $map, $fields);
+        }
+
+        return $map;
+    }
+
+    private function preferSku(array $headers, array $map, array $fields): array
+    {
+        $skuIndex = null;
+        foreach ($headers as $index => $header) {
+            if (in_array($this->normal($header), ['sku', 'code', 'item code', 'product code'], true)) {
+                $skuIndex = $index;
+                break;
+            }
+        }
+        if ($skuIndex === null) {
+            return $map;
+        }
+
+        $current = array_search('product', $map, true);
+        if ($current === $skuIndex) {
+            return $map;
+        }
+        if ($current !== false) {
+            unset($map[$current]);
+            if (isset($fields['name']) && ! in_array('name', $map, true)) {
+                $map[$current] = 'name';
+            }
+        }
+        if (! isset($map[$skuIndex]) || $map[$skuIndex] === 'name') {
+            if (($map[$skuIndex] ?? null) === 'name') {
+                unset($map[$skuIndex]);
+            }
+            $map[$skuIndex] = 'product';
+        }
+
         return $map;
     }
 
@@ -593,14 +672,21 @@ class TableExchange
         throw ValidationException::withMessages([$field => $message]);
     }
 
-    private function field(string $label, bool $required = false, array $aliases = []): array
+    private function field(string $label, bool $required = false, array $aliases = [], bool $importOnly = false): array
     {
-        return ['label' => $label, 'required' => $required, 'aliases' => $aliases];
+        return ['label' => $label, 'required' => $required, 'aliases' => $aliases, 'import_only' => $importOnly];
     }
 
     private function normal(string $value): string
     {
+        $value = preg_replace('/([a-z])([A-Z])/', '$1 $2', $value) ?? $value;
+
         return (string) str(strtolower($value))->replace(['_', '-'], ' ')->squish();
+    }
+
+    private function label(string $value): string
+    {
+        return trim(preg_replace('/\s+/', ' ', $value) ?? $value);
     }
 
     private function nullable(string $value, int $limit): ?string
@@ -659,9 +745,110 @@ class TableExchange
         return str_contains($normal, 'imei') || str_contains($normal, 'phone') ? 'imei' : 'quantity';
     }
 
+    private function trackFor(array $values, string $category, string $name): string
+    {
+        if (trim($values['track_type'] ?? '') !== '') {
+            return $this->track($values['track_type']);
+        }
+        $imeis = preg_split('/[\s,;|]+/', (string) ($values['imeis'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($imeis !== []) {
+            return 'imei';
+        }
+        $phone = $this->phoneLabel($category) || $this->phoneLabel($name);
+        $counted = array_key_exists('stock', $values) || array_key_exists('quantity', $values);
+        if ($phone && $counted) {
+            return 'quantity';
+        }
+
+        return $phone ? 'imei' : 'quantity';
+    }
+
+    private function phoneLabel(string $value): bool
+    {
+        $normal = $this->normal($value);
+
+        return in_array($normal, ['phone', 'phones', 'iphone', 'iphones', 'handset', 'handsets'], true)
+            || str_contains($normal, 'iphone');
+    }
+
+    private function productFor(string $sku, string $name): ?Product
+    {
+        $sku = trim($sku);
+        $matches = Product::withTrashed()->where(function ($query) use ($sku) {
+            $query->where('sku', $sku)->orWhere('sku', 'like', $sku.'-%');
+        })->orderBy('id')->get();
+
+        foreach ($matches as $product) {
+            if ($this->label($product->name) === $name && ($product->sku === $sku || str_starts_with((string) $product->sku, $sku.'-'))) {
+                return $product;
+            }
+        }
+
+        $exact = $matches->firstWhere('sku', $sku);
+        if ($exact && $this->label($exact->name) === $name) {
+            return $exact;
+        }
+        if ($exact) {
+            return null;
+        }
+
+        return Product::withTrashed()->where('sku', $sku)->first();
+    }
+
+    private function freeSku(string $sku, string $name): string
+    {
+        $sku = Str::limit(trim($sku), 50, '');
+        $taken = Product::withTrashed()->where('sku', $sku)->first();
+        if (! $taken || $this->label($taken->name) === $name) {
+            return $sku;
+        }
+        for ($i = 2; $i < 1000; $i++) {
+            $candidate = Str::limit($sku, 46, '').'-'.$i;
+            $existing = Product::withTrashed()->where('sku', $candidate)->first();
+            if (! $existing || $this->label($existing->name) === $name) {
+                return $candidate;
+            }
+        }
+
+        return Str::limit($sku, 40, '').'-'.Str::lower(Str::random(6));
+    }
+
+    private function findStockProduct(string $sku, string $name, string $needle): ?Product
+    {
+        if ($sku !== '' && $name !== '') {
+            $matched = $this->productFor($sku, $name);
+            if ($matched && ! $matched->trashed()) {
+                return $matched;
+            }
+        }
+        if ($sku !== '') {
+            $bySku = Product::query()->where('sku', $sku)->first();
+            if ($bySku && ($name === '' || $this->label($bySku->name) === $name)) {
+                return $bySku;
+            }
+        }
+        if ($name !== '') {
+            $byName = Product::query()->where('name', $name)->first();
+            if ($byName) {
+                return $byName;
+            }
+        }
+        if ($needle === '') {
+            return null;
+        }
+
+        return Product::query()->where('sku', $needle)->first()
+            ?? Product::query()->where('name', $needle)->first();
+    }
+
     private function categoryId(string $name, string $fallback): int
     {
         $name = trim($name) !== '' ? trim($name) : $fallback;
+        if ($this->phoneLabel($name)) {
+            $name = Category::query()->where('name', 'Phones')->value('name') ?: 'Phones';
+        } elseif (in_array($this->normal($name), ['accessory', 'accessories'], true)) {
+            $name = Category::query()->where('name', 'Accessories')->value('name') ?: 'Accessories';
+        }
         $existing = Category::query()->where('name', $name)->first();
         if ($existing) {
             return $existing->id;
