@@ -178,10 +178,10 @@ class TableExchange
         if (in_array($type, ['customers', 'expenses'], true) && ! BranchContext::id()) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
-        if ($type === 'products' && (in_array('stock', $chosen, true) || in_array('quantity', $chosen, true)) && ! BranchContext::id()) {
-            $this->reject('branch', 'Select a branch in the top bar before importing stock.');
+        if ($type === 'dealers' && ! BranchContext::id() && ! in_array('branch', $chosen, true)) {
+            $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
-        if (in_array($type, ['dealers', 'inventory'], true) && ! BranchContext::id() && ! in_array('branch', $chosen, true)) {
+        if ($type === 'inventory' && ! $user->isOwner() && ! BranchContext::id()) {
             $this->reject('branch', 'Select a branch in the top bar before importing.');
         }
 
@@ -266,23 +266,29 @@ class TableExchange
 
     private function receiveOpeningStock(Product $product, array $values, User $user): void
     {
-        $branchId = BranchContext::id();
         $raw = array_key_exists('stock', $values) ? $values['stock'] : ($values['quantity'] ?? '');
         $quantity = trim((string) $raw) === '' ? 0 : (int) ($this->number((string) $raw) ?? 0);
-        if (! $branchId || $quantity < 1 || $product->tracksImei()) {
-            return;
-        }
-        if (app(StockService::class)->onHand($product->id, $branchId) > 0) {
+        if ($quantity < 1 || $product->tracksImei()) {
             return;
         }
 
+        foreach ($this->stockBranches($user, $values) as $branchId) {
+            if (app(StockService::class)->onHand($product->id, $branchId) > 0) {
+                continue;
+            }
+            $this->receiveQuantity($product, $branchId, $quantity, $values, $user);
+        }
+    }
+
+    private function receiveQuantity(Product $product, int $branchId, int $quantity, array $values, User $user): void
+    {
         $payload = [
             'purchased_on' => now()->toDateString(),
             'notes' => 'Imported from a spreadsheet.',
             'lines' => [[
                 'product_id' => $product->id,
                 'quantity' => $quantity,
-                'unit_cost' => $this->number($values['cost_price'] ?? '') ?? (float) $product->cost_price,
+                'unit_cost' => $this->number($values['cost_price'] ?? ($values['unit_cost'] ?? '')) ?? (float) $product->cost_price,
                 'imeis' => '',
             ]],
         ];
@@ -297,6 +303,29 @@ class TableExchange
         }
 
         app(PurchaseService::class)->receive($user, $branchId, $payload);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function stockBranches(User $user, array $values): array
+    {
+        if ($user->isOwner() && trim($values['branch'] ?? '') !== '') {
+            $id = Branch::query()->where('name', trim($values['branch']))->value('id');
+
+            return $id ? [(int) $id] : [];
+        }
+
+        $selected = BranchContext::id();
+        if ($selected) {
+            return [$selected];
+        }
+
+        if (! $user->isOwner()) {
+            return [];
+        }
+
+        return Branch::query()->where('is_active', true)->orderBy('name')->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     private function writeProduct(array $values): ?Product
@@ -450,10 +479,7 @@ class TableExchange
 
     private function saveInventory(array $values, User $user): string
     {
-        $branchId = BranchContext::id();
-        if ($user->isOwner() && trim($values['branch'] ?? '') !== '') {
-            $branchId = Branch::query()->where('name', trim($values['branch']))->value('id') ?: $branchId;
-        }
+        $branches = $this->stockBranches($user, $values);
         $sku = trim($values['sku'] ?? '');
         $name = $this->label($values['name'] ?? '');
         $needle = trim($values['product'] ?? '');
@@ -463,7 +489,7 @@ class TableExchange
         if ($name === '' && $needle !== '' && $needle !== $sku) {
             $name = $this->label($needle);
         }
-        if (! $branchId || ($sku === '' && $name === '' && $needle === '')) {
+        if ($branches === [] || ($sku === '' && $name === '' && $needle === '')) {
             return 'skipped';
         }
 
@@ -492,7 +518,7 @@ class TableExchange
         $imeis = preg_split('/[\s,;|]+/', (string) ($values['imeis'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $quantity = trim($values['quantity'] ?? '') === '' ? 0 : (int) ($this->number($values['quantity']) ?? 0);
         if ($product->tracksImei()) {
-            if ($imeis === []) {
+            if ($imeis === [] || count($branches) !== 1) {
                 return $created ? 'created' : 'skipped';
             }
             $quantity = count($imeis);
@@ -521,7 +547,9 @@ class TableExchange
             }
         }
 
-        app(PurchaseService::class)->receive($user, (int) $branchId, $payload);
+        foreach ($branches as $branchId) {
+            app(PurchaseService::class)->receive($user, $branchId, $payload);
+        }
 
         return 'created';
     }

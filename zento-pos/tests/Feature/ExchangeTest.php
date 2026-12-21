@@ -119,10 +119,14 @@ class ExchangeTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('stock.csv', "SKU,Quantity\nACC-CABLE,4\n"),
         ])->assertForbidden();
 
-        $this->actingAs($owner)->from(route('inventory.index'))->post(route('inventory.import'), [
+        $kumasi = Branch::query()->where('code', 'KMS')->first();
+        $kumasiBefore = $stock->onHand($cable->id, $kumasi->id);
+        $this->actingAs($owner)->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('stock.csv', "SKU,Quantity\nACC-CABLE,4\n"),
-        ])->assertRedirect(route('inventory.index'))->assertSessionHasErrors('branch');
-        $this->assertSame($before, $stock->onHand($cable->id, $manager->branch_id));
+        ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
+        $this->assertSame($before + 4, $stock->onHand($cable->id, $manager->branch_id));
+        $this->assertSame($kumasiBefore + 4, $stock->onHand($cable->id, $kumasi->id));
+        $before += 4;
 
         $this->actingAs($manager)->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('stock.csv', "SKU,Quantity,Supplier\nACC-CABLE,4,Tema Wholesale\n"),
@@ -158,12 +162,8 @@ class ExchangeTest extends TestCase
             ."IPH0NE 15PRO MAX 256GIG UNLOCK SIM,PHONE,0038,,8100,8500,1,0,1BARON,Active\n"
             ."IPHONE 16PRO MAX 256GIG (ACTIVE) IN BOX,PHONE,004,,9800,10400,0,0,1BARON,Active\n";
 
-        $this->actingAs($owner)->from(route('products.index'))->post(route('products.import'), [
-            'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
-        ])->assertRedirect(route('products.index'))->assertSessionHasErrors('branch');
-        $this->assertDatabaseMissing('products', ['sku' => '001']);
-
-        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('products.import'), [
+        $kumasi = Branch::query()->where('code', 'KMS')->first();
+        $this->actingAs($owner)->post(route('products.import'), [
             'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
         ])->assertRedirect(route('products.index'))->assertSessionHas('success');
 
@@ -177,7 +177,9 @@ class ExchangeTest extends TestCase
         $this->assertTrue($first->is_active);
         $this->assertSame('quantity', $first->track_type);
         $this->assertSame(1, app(StockService::class)->onHand($first->id, $manager->branch_id));
+        $this->assertSame(1, app(StockService::class)->onHand($first->id, $kumasi->id));
         $this->assertSame(12, app(StockService::class)->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
+        $this->assertSame(12, app(StockService::class)->onHand(Product::query()->where('sku', '0038')->value('id'), $kumasi->id));
 
         $this->assertTrue(Product::query()->where('sku', '0038')->where('name', 'IPHONE 14 128GIG UNLOCK')->exists());
         $this->assertTrue(Product::query()->where('sku', '0038-2')->where('name', 'IPH0NE 15PRO MAX 256GIG UNLOCK SIM')->exists());
@@ -188,10 +190,11 @@ class ExchangeTest extends TestCase
         $this->assertSame(0, $stock->onHand(Product::query()->where('sku', '004')->value('id'), $manager->branch_id));
         $this->assertDatabaseHas('suppliers', ['name' => '1BARON']);
 
-        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('products.import'), [
+        $this->actingAs($owner)->post(route('products.import'), [
             'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $csv),
         ])->assertRedirect(route('products.index'))->assertSessionHas('success');
         $this->assertSame(1, $stock->onHand($first->id, $manager->branch_id));
+        $this->assertSame(1, $stock->onHand($first->id, $kumasi->id));
         $this->assertSame(12, $stock->onHand(Product::query()->where('sku', '0038')->value('id'), $manager->branch_id));
 
         $fresh = "Name,Category,SKU,Barcode,CostPrice,SellingPrice,Stock,MinStock,Supplier,Status\n"
