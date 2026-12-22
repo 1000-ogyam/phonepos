@@ -26,15 +26,14 @@ class CashierAccessTest extends TestCase
 
         $this->actingAs($cashier)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Products')
-            ->assertSee('Out of stock');
+            ->assertSee('Open POS')
+            ->assertSee('My Sales')
+            ->assertDontSee('Inventory')
+            ->assertDontSee('Purchases');
 
-        $this->actingAs($cashier)->get(route('inventory.index'))
-            ->assertOk()
-            ->assertSee('Out of Stock')
-            ->assertSee('Remaining Stock')
-            ->assertSee('Purchases')
-            ->assertDontSee('Record Movement');
+        $this->actingAs($cashier)->get(route('inventory.index'))->assertForbidden();
+        $this->actingAs($cashier)->get(route('inventory.purchases'))->assertForbidden();
+        $this->actingAs($cashier)->get(route('inventory.movements'))->assertForbidden();
 
         $this->actingAs($cashier)->get(route('customers.index'))
             ->assertOk()
@@ -53,6 +52,44 @@ class CashierAccessTest extends TestCase
         $manager = User::query()->where('email', 'manager@zentopos.test')->first();
         $this->actingAs($manager)->get(route('cash.index'))->assertOk();
         $this->actingAs($manager)->get(route('inventory.index'))->assertSee('Record Movement');
+        $this->actingAs($manager)->get(route('sales.index'))->assertOk()->assertDontSee('My Sales');
+    }
+
+    public function test_a_cashier_sees_only_their_own_sales(): void
+    {
+        $cashier = User::query()->where('email', 'cashier@zentopos.test')->first();
+        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $product = Product::query()->where('sku', 'ACC-CABLE')->first();
+        $payload = fn (string $ref) => [
+            'items_json' => json_encode([[
+                'product_id' => $product->id,
+                'qty' => 1,
+                'unit_price' => 35,
+                'discount' => 0,
+            ]]),
+            'payment_method' => 'cash',
+            'tendered' => 35,
+            'client_ref' => $ref,
+        ];
+
+        $this->actingAs($cashier)->followingRedirects()->post(route('pos.checkout'), $payload('cashier-sale'))->assertOk();
+        $this->actingAs($manager)->followingRedirects()->post(route('pos.checkout'), $payload('manager-sale'))->assertOk();
+
+        $mine = Sale::query()->where('client_ref', 'cashier-sale')->first();
+        $theirs = Sale::query()->where('client_ref', 'manager-sale')->first();
+
+        $listed = '';
+        for ($page = 1; $page <= 3; $page++) {
+            $response = $this->actingAs($cashier)->get(route('sales.index', ['page' => $page]));
+            $response->assertOk()->assertSee('My Sales');
+            $listed .= $response->getContent();
+        }
+        $this->assertStringContainsString($mine->receipt_no, $listed);
+        $this->assertStringNotContainsString($theirs->receipt_no, $listed);
+        $this->assertStringNotContainsString('Kwame Boateng', $listed);
+
+        $this->actingAs($cashier)->get(route('sales.show', $mine))->assertOk();
+        $this->actingAs($cashier)->get(route('sales.show', $theirs))->assertForbidden();
     }
 
     public function test_a_cashier_sale_stays_on_today_and_texts_the_admin_once(): void

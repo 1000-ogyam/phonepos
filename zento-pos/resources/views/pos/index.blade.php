@@ -11,7 +11,7 @@
             <p class="truncate text-xs text-navy-100">{{ $branchName ? 'Selling from '.$branchName : 'Choose a branch' }} · {{ now()->format('d M Y') }}</p>
         </div>
         <div class="ml-auto flex items-center gap-1.5">
-            <a href="{{ route('sales.index') }}" class="hidden rounded-md bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25 sm:inline">Receipts</a>
+            <a href="{{ route('sales.index') }}" class="rounded-md bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25">{{ auth()->user()->isCashier() ? 'My sales' : 'Receipts' }}</a>
             @if ($switchBranches->isNotEmpty())
                 <form method="POST" action="{{ route('branch.switch') }}">
                     @csrf
@@ -35,10 +35,10 @@
         </div>
     @else
         <div class="flex min-h-0 flex-1 flex-col" x-data="posScreen(@js(['customers' => $customers, 'catalog' => $catalog, 'taxRate' => $taxRate, 'searchUrl' => route('pos.search'), 'customerUrl' => route('pos.customers'), 'checkoutUrl' => route('pos.checkout'), 'branchId' => $branchId]))" x-init="loadHolds(); pending = offlineQueue().length; window.addEventListener('online', () => flushOffline()); flushOffline(); $nextTick(() => $refs.search.focus())">
-        <form method="POST" action="{{ route('pos.checkout') }}" x-ref="checkout" class="grid min-h-0 flex-1 grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-2 overflow-hidden p-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1" @submit.prevent="completeSale($event)">
+        <form method="POST" action="{{ route('pos.checkout') }}" x-ref="checkout" class="pos-stage flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-2 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-1" data-step="products" :data-step="step" @submit.prevent="completeSale($event)">
             @csrf
             <input type="hidden" name="items_json" x-ref="items">
-            <div class="flex min-h-0 min-w-0 flex-col overflow-hidden">
+            <div class="pos-products flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <x-form-errors />
                 <div class="shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
                     <div class="flex items-center gap-2">
@@ -125,10 +125,15 @@
                         <button type="button" class="rounded-full bg-navy-800 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40" :disabled="currentPage >= pageCount" @click="page = currentPage + 1">Next</button>
                     </div>
                 </div>
+                <button type="button" class="pos-mobile-only mt-2 flex shrink-0 items-center justify-between rounded-xl bg-navy-800 px-3 py-3 text-sm font-semibold text-white" @click="step = 'checkout'">
+                    <span>Checkout</span>
+                    <span x-text="cart.length + (cart.length === 1 ? ' item' : ' items') + ' · ' + money(total)"></span>
+                </button>
             </div>
 
-            <div x-ref="cart" class="min-h-0 overflow-hidden">
+            <div x-ref="cart" class="pos-checkout min-h-0 flex-1 overflow-hidden">
                 <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/70">
+                    <button type="button" class="pos-mobile-only mb-2 self-start text-sm font-semibold text-navy-800" @click="step = 'products'">Back to products</button>
                     <div class="flex shrink-0 items-center justify-between gap-2">
                         <h2 class="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                             <x-icon name="cart" />
@@ -256,6 +261,7 @@
 function posScreen(config) {
     const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
     return {
+        step: 'products',
         query: '',
         results: [],
         catalog: config.catalog || [],

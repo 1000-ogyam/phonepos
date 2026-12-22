@@ -4,21 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Sale;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class SaleController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $mine = $request->user()->isCashier();
         $sales = Sale::query()
             ->with(['customer', 'user', 'branch'])
             ->forBranch()
+            ->when($mine, fn ($query) => $query->where('user_id', $request->user()->id))
             ->latest('sold_at')
             ->paginate(10)
             ->withQueryString();
 
-        return view('sales.index', compact('sales'));
+        return view('sales.index', [
+            'sales' => $sales,
+            'mine' => $mine,
+        ]);
     }
 
     public function show(Sale $sale): View
@@ -47,6 +53,11 @@ class SaleController extends Controller
 
     private function guardBranch(Sale $sale): void
     {
+        $user = auth()->user();
+        if ($user?->isCashier() && (int) $sale->user_id !== (int) $user->id) {
+            abort(403);
+        }
+
         $branchId = \App\Support\BranchContext::id();
 
         if ($branchId && (int) $sale->branch_id !== $branchId) {

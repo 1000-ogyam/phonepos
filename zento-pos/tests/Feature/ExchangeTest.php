@@ -114,7 +114,7 @@ class ExchangeTest extends TestCase
         $stock = app(StockService::class);
         $before = $stock->onHand($cable->id, $manager->branch_id);
 
-        $this->actingAs($cashier)->get(route('inventory.index'))->assertOk()->assertSee('Export')->assertDontSee('Import');
+        $this->actingAs($cashier)->get(route('inventory.index'))->assertForbidden();
         $this->actingAs($cashier)->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('stock.csv', "SKU,Quantity\nACC-CABLE,4\n"),
         ])->assertForbidden();

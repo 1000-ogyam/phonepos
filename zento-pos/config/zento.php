@@ -22,9 +22,10 @@ return [
     'permissions' => [
         'dashboard.view' => ['owner', 'manager', 'supervisor', 'cashier'],
         'pos.access' => ['owner', 'manager', 'supervisor', 'cashier'],
+        'sales.own' => ['cashier'],
         'products.view' => ['owner', 'manager', 'supervisor', 'cashier'],
         'products.manage' => ['owner', 'manager', 'supervisor'],
-        'inventory.view' => ['owner', 'manager', 'supervisor', 'cashier'],
+        'inventory.view' => ['owner', 'manager', 'supervisor'],
         'inventory.manage' => ['owner', 'manager', 'supervisor'],
         'customers.view' => ['owner', 'manager', 'supervisor', 'cashier'],
         'customers.manage' => ['owner', 'manager', 'supervisor'],
@@ -50,7 +51,8 @@ return [
 
     'nav' => [
         ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'permission' => 'dashboard.view', 'icon' => 'home'],
-        ['label' => 'POS', 'route' => 'pos.index', 'active' => 'pos.*|sales.*', 'permission' => 'pos.access', 'icon' => 'cart'],
+        ['label' => 'POS', 'route' => 'pos.index', 'active' => 'pos.*', 'permission' => 'pos.access', 'icon' => 'cart'],
+        ['label' => 'My Sales', 'route' => 'sales.index', 'active' => 'sales.*', 'permission' => 'sales.own', 'icon' => 'receipt'],
         ['label' => 'Products', 'route' => 'products.index', 'active' => 'products.*', 'permission' => 'products.view', 'icon' => 'cube'],
         ['label' => 'Inventory', 'route' => 'inventory.index', 'active' => 'inventory.index|inventory.movements|inventory.units|inventory.export|inventory.import|inventory.import.*|inventory.stock-in|inventory.stock-in.*|inventory.adjust|inventory.adjust.*', 'permission' => 'inventory.view', 'icon' => 'archive'],
         ['label' => 'Purchases', 'route' => 'inventory.purchases', 'active' => 'inventory.purchases|inventory.purchases.*|purchases.*', 'permission' => 'inventory.view', 'icon' => 'bag'],

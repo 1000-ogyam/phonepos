@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Receipts')
+@section('title', $mine ? 'My Sales' : 'Receipts')
 @section('content')
-    <x-page-header title="Receipts" subtitle="Sales for the branch you are viewing.">
+    <x-page-header :title="$mine ? 'My Sales' : 'Receipts'" :subtitle="$mine ? 'Sales you recorded at this shop.' : 'Sales for the branch you are viewing.'">
         <a href="{{ route('pos.index') }}" class="btn-primary">Back to POS</a>
     </x-page-header>
     <x-card class="overflow-x-auto p-0">

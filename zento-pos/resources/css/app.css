@@ -992,6 +992,14 @@ body.pos-terminal #main {
 body.pos-terminal .pos-catalog {
     scrollbar-width: thin;
 }
+@media (max-width: 1023px) {
+    body.pos-terminal .pos-stage[data-step="products"] .pos-checkout { display: none; }
+    body.pos-terminal .pos-stage[data-step="checkout"] .pos-products { display: none; }
+    body.pos-terminal .pos-catalog.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+    body.pos-terminal .pos-mobile-only { display: none !important; }
+}
 body.pos-terminal input,
 body.pos-terminal select,
 body.pos-terminal textarea {
