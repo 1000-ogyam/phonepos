@@ -131,10 +131,11 @@
                 <span>Checkout</span>
                 <span x-text="cart.length + (cart.length === 1 ? ' item' : ' items') + ' · ' + money(total)"></span>
             </button>
-            <button type="button" class="pos-checkout-backdrop pos-mobile-only" x-show="step === 'checkout'" x-cloak @click="step = 'products'" aria-label="Close checkout"></button>
+            <button type="button" class="pos-checkout-backdrop pos-mobile-only" @click="step = 'products'" aria-label="Close checkout"></button>
 
             <div x-ref="cart" class="pos-checkout min-h-0 flex-1 overflow-hidden">
                 <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/70">
+                    <div class="pos-sheet-handle pos-mobile-only" aria-hidden="true"></div>
                     <div class="pos-mobile-only mb-1.5 flex items-center justify-between gap-2">
                         <button type="button" class="text-sm font-semibold text-navy-800" @click="step = 'products'">Back to products</button>
                         <span class="text-xs font-semibold text-slate-500" x-text="cart.length + (cart.length === 1 ? ' item' : ' items')"></span>
@@ -160,13 +161,15 @@
                         </template>
                     </div>
                     <label class="mt-1.5 block shrink-0 text-xs font-medium text-slate-500" for="customer-search">Customer</label>
-                    <input id="customer-search" type="search" placeholder="Name or phone..." class="mt-0.5 w-full shrink-0 rounded-md border-slate-200 text-xs focus:border-navy-700 focus:ring-navy-700" @input="searchCustomers($event.target.value)">
-                    <select id="customer_id" name="customer_id" class="mt-1 w-full shrink-0 rounded-md border-slate-200 text-xs" x-model="customerId">
+                    <div class="mt-0.5 grid shrink-0 grid-cols-2 gap-1">
+                    <input id="customer-search" type="search" placeholder="Name or phone..." class="w-full rounded-md border-slate-200 text-xs focus:border-navy-700 focus:ring-navy-700" @input="searchCustomers($event.target.value)">
+                    <select id="customer_id" name="customer_id" class="w-full rounded-md border-slate-200 text-xs" x-model="customerId">
                         <option value="">Walk-in</option>
                         <template x-for="customer in customers" :key="customer.id">
                             <option :value="customer.id" x-text="customer.name + (customer.phone ? ' · ' + customer.phone : '')"></option>
                         </template>
                     </select>
+                    </div>
 
                     <div class="pos-checkout-scroll">
                     <div class="pos-cart-empty mt-1.5 flex min-h-0 flex-1 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2 py-2 text-center" x-show="cart.length === 0">
@@ -209,10 +212,14 @@
                         <label class="flex items-center justify-between gap-2">Discount
                             <input type="number" name="order_discount" min="0" step="0.01" class="w-20 rounded-md border-slate-200 text-xs" x-model.number="orderDiscount">
                         </label>
-                        <div class="flex justify-between"><span>Tax</span><span x-text="money(tax)"></span></div>
+                        <div class="flex justify-between" x-show="tax > 0"><span>Tax</span><span x-text="money(tax)"></span></div>
+                    </div>
+                    <input type="text" name="reference" placeholder="Reference" class="mt-1 w-full rounded-md border-slate-200 text-xs">
+                    <input type="text" name="notes" placeholder="Note" class="mt-1 w-full rounded-md border-slate-200 text-xs">
                     </div>
 
-                    <div class="mt-1.5 grid shrink-0 grid-cols-3 gap-1">
+                    <div class="pos-pay mt-1.5 shrink-0">
+                    <div class="grid grid-cols-3 gap-1">
                         @foreach ($methods as $method)
                             <label class="flex cursor-pointer items-center justify-center rounded-md px-1 py-2 text-xs font-semibold" :class="paymentMethod === '{{ $method }}' ? 'bg-navy-800 text-white' : 'bg-slate-100 text-slate-700'">
                                 <input type="radio" class="sr-only" name="payment_method" value="{{ $method }}" x-model="paymentMethod">
@@ -228,7 +235,6 @@
                             <input type="number" name="tendered" min="0" step="0.01" class="mt-0.5 w-full rounded-md border-slate-200 text-xs" x-model="tendered">
                         </label>
                         <p class="text-xs text-navy-800" x-show="change > 0">Change <span x-text="money(change)"></span></p>
-                        <input type="text" name="reference" placeholder="Reference" class="mt-1 w-full rounded-md border-slate-200 text-xs">
                     </div>
                     <div class="mt-2 space-y-2" x-show="paymentMethod === 'split'" x-cloak>
                         <template x-for="(row, index) in split" :key="index">
@@ -243,7 +249,6 @@
                             </div>
                         </template>
                     </div>
-                    <input type="text" name="notes" placeholder="Note" class="mt-1 w-full shrink-0 rounded-md border-slate-200 text-xs">
                     </div>
                     <div class="mt-1.5 grid shrink-0 grid-cols-2 gap-1.5">
                         <button type="button" class="rounded-lg bg-amber-500 py-2 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-40" :disabled="cart.length === 0" @click="holdCart()">Hold</button>

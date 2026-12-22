@@ -1015,7 +1015,6 @@ body.pos-terminal .pos-catalog {
         white-space: nowrap;
         font-size: 0.75rem;
     }
-    body.pos-terminal .pos-stage[data-step="products"] .pos-checkout { display: none; }
     body.pos-terminal .pos-stage[data-step="checkout"] .pos-products { display: flex; }
     body.pos-terminal .pos-catalog.grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1061,38 +1060,69 @@ body.pos-terminal .pos-catalog {
         gap: 0.75rem;
         border-radius: 0.85rem;
         background: #14345c;
-        padding: 0.8rem 0.9rem;
+        padding: 0.7rem 0.9rem;
         color: #fff;
         font-size: 0.875rem;
         font-weight: 600;
         box-shadow: 0 10px 24px rgb(12 35 64 / 0.28);
+        transform: translateY(0);
+        opacity: 1;
+        transition: transform 240ms ease, opacity 200ms ease;
     }
-    body.pos-terminal .pos-stage[data-step="checkout"] .pos-float-bar { display: none; }
+    body.pos-terminal .pos-stage[data-step="checkout"] .pos-float-bar {
+        transform: translateY(120%);
+        opacity: 0;
+        pointer-events: none;
+    }
     body.pos-terminal .pos-checkout-backdrop {
         position: fixed;
         inset: 0;
         z-index: 40;
         border: 0;
         background: rgb(12 35 64 / 0.46);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 240ms ease;
     }
-    body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout {
+    body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    body.pos-terminal .pos-checkout {
         position: fixed;
         right: 0;
         bottom: 0;
         left: 0;
         z-index: 45;
         display: flex;
-        height: min(92dvh, calc(100dvh - 2.75rem));
-        max-height: min(92dvh, calc(100dvh - 2.75rem));
+        height: auto;
+        max-height: min(78dvh, 34rem);
         padding: 0;
+        transform: translateY(110%);
+        pointer-events: none;
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout > div {
+    body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout {
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+    body.pos-terminal .pos-checkout > div {
+        width: 100%;
+        height: auto;
+        max-height: inherit;
         border-radius: 1rem 1rem 0 0;
-        padding: 0.7rem 0.7rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+        padding: 0.45rem 0.7rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    }
+    body.pos-terminal .pos-sheet-handle {
+        width: 2.4rem;
+        height: 0.28rem;
+        margin: 0.1rem auto 0.45rem;
+        border-radius: 999px;
+        background: #cbd5e1;
     }
     body.pos-terminal .pos-checkout-scroll {
         display: flex;
-        min-height: 0;
+        min-height: 5.5rem;
         flex: 1 1 auto;
         flex-direction: column;
         overflow-y: auto;
@@ -1102,7 +1132,8 @@ body.pos-terminal .pos-catalog {
         flex: 0 0 auto;
         overflow: visible;
     }
-    body.pos-terminal .pos-cart-empty { min-height: 4.25rem; }
+    body.pos-terminal .pos-cart-empty { min-height: 3.25rem; }
+    body.pos-terminal .pos-pay label.flex { padding-top: 0.45rem; padding-bottom: 0.45rem; }
 }
 body.pos-terminal .pos-checkout-scroll { display: contents; }
 @media (max-width: 1023px) {
@@ -1110,12 +1141,11 @@ body.pos-terminal .pos-checkout-scroll { display: contents; }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
     body.pos-terminal .pos-catalog.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout {
+    body.pos-terminal .pos-checkout {
         right: 0.75rem;
         left: 0.75rem;
         bottom: 0.75rem;
-        height: min(88dvh, 42rem);
-        max-height: min(88dvh, 42rem);
+        max-height: min(64dvh, 34rem);
     }
     body.pos-terminal .pos-stage[data-step="checkout"] .pos-checkout > div {
         border-radius: 1rem;
@@ -1131,6 +1161,21 @@ body.pos-terminal textarea {
     line-height: 1.25;
     padding-top: 0.3rem;
     padding-bottom: 0.3rem;
+}
+@media (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+    body.pos-terminal .pos-toolbar input[type="search"] { height: 2.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.pos-terminal .pos-float-bar,
+    body.pos-terminal .pos-checkout-backdrop,
+    body.pos-terminal .pos-checkout {
+        transition: none;
+    }
 }
 
 @media print {
