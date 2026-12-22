@@ -52,16 +52,17 @@ class AccountantAccessTest extends TestCase
 
         $this->actingAs($accountant)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Receipts')
-            ->assertDontSee('Open POS')
+            ->assertSee('Open POS')
+            ->assertSee('My Sales')
+            ->assertDontSee('Inventory')
             ->assertDontSee('title="Staff"', false);
-        $this->actingAs($accountant)->get(route('sales.index'))->assertOk()->assertSee('Receipts');
-        $this->actingAs($accountant)->get(route('expenses.index'))->assertOk();
-        $this->actingAs($accountant)->get(route('cash.index'))->assertOk();
-        $this->actingAs($accountant)->get(route('reports.index'))->assertOk();
-        $this->actingAs($accountant)->get(route('profit.index'))->assertOk();
-        $this->actingAs($accountant)->get(route('inventory.purchases'))->assertOk();
-        $this->actingAs($accountant)->get(route('pos.index'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('pos.index'))->assertOk();
+        $this->actingAs($accountant)->get(route('sales.index'))->assertOk()->assertSee('My Sales');
+        $this->actingAs($accountant)->get(route('expenses.index'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('cash.index'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('reports.index'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('profit.index'))->assertForbidden();
+        $this->actingAs($accountant)->get(route('inventory.purchases'))->assertForbidden();
         $this->actingAs($accountant)->get(route('staff.index'))->assertForbidden();
         $this->actingAs($accountant)->get(route('settings.edit'))->assertForbidden();
         $this->actingAs($accountant)->post(route('inventory.stock-in.store'), [])->assertForbidden();

@@ -50,9 +50,15 @@ class CashierAccessTest extends TestCase
         $this->actingAs($cashier)->post(route('inventory.stock-in.store'), [])->assertForbidden();
 
         $manager = User::query()->where('email', 'manager@zentopos.test')->first();
-        $this->actingAs($manager)->get(route('cash.index'))->assertOk();
-        $this->actingAs($manager)->get(route('inventory.index'))->assertSee('Record Movement');
-        $this->actingAs($manager)->get(route('sales.index'))->assertOk()->assertDontSee('My Sales');
+        $this->actingAs($manager)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('My Sales')
+            ->assertDontSee('Inventory')
+            ->assertDontSee('Purchases');
+        $this->actingAs($manager)->get(route('cash.index'))->assertForbidden();
+        $this->actingAs($manager)->get(route('inventory.index'))->assertForbidden();
+        $this->actingAs($manager)->get(route('staff.index'))->assertForbidden();
+        $this->actingAs($manager)->get(route('sales.index'))->assertOk()->assertSee('My Sales');
     }
 
     public function test_a_cashier_sees_only_their_own_sales(): void

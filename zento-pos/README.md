@@ -89,7 +89,7 @@ Password for every seeded account is `password`.
 | Cashier | cashier@zentopos.test | Accra Main |
 | Cashier | kumasi@zentopos.test | Kumasi Central |
 
-Public registration is off. The owner (and a manager, for cashiers only) creates staff from the Staff page.
+Public registration is off. The owner creates staff from the Staff page.
 
 ## What the demo data includes
 
@@ -97,11 +97,8 @@ Two branches, phones with IMEIs, accessories with quantities, a week of sales, a
 
 ## Roles
 
-- **Owner** sees every branch, manages settings, branches, and all staff.
-- **Manager** works in one branch: stock, dealers, expenses, reports, and cashiers for that branch.
-- **Supervisor** works in one branch: stock, dealers, expenses, reports, cash, and momo. Staff and settings stay with the owner and the manager.
-- **Accountant** works in one branch: receipts, purchases, expenses, cash, momo, reports, and profit. Selling, stock changes, staff, and settings stay with the other roles.
-- **Cashier** sells from the till and opens My Sales for the receipts they recorded. Inventory, purchases, prices, settings, and reports stay with the owner, manager, supervisor, and accountant.
+- **Owner** sees every branch and does every upgrade: stock, prices, staff, settings, reports, expenses, cash, and momo.
+- **Manager**, **supervisor**, **accountant**, and **cashier** work in one branch. They sell from the till and open My Sales for the receipts they recorded. Inventory, purchases, prices, staff, settings, and reports stay with the owner.
 
 ## Assumptions
 

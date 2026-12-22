@@ -11,7 +11,7 @@
             <p class="truncate text-xs text-navy-100">{{ $branchName ? 'Selling from '.$branchName : 'Choose a branch' }} · {{ now()->format('d M Y') }}</p>
         </div>
         <div class="ml-auto flex items-center gap-1.5">
-            <a href="{{ route('sales.index') }}" class="rounded-md bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25">{{ auth()->user()->isCashier() ? 'My sales' : 'Receipts' }}</a>
+            <a href="{{ route('sales.index') }}" class="rounded-md bg-white/15 px-2.5 py-1 text-xs hover:bg-white/25">{{ auth()->user()->isOwner() ? 'Receipts' : 'My sales' }}</a>
             @if ($switchBranches->isNotEmpty())
                 <form method="POST" action="{{ route('branch.switch') }}">
                     @csrf
@@ -40,7 +40,7 @@
             <input type="hidden" name="items_json" x-ref="items">
             <div class="pos-products flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <x-form-errors />
-                <div class="shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
+                <div class="pos-toolbar shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
                     <div class="flex items-center gap-2">
                         <label for="pos-search" class="sr-only">Search products or SKU</label>
                         <input id="pos-search" x-ref="search" x-model="query" @input="onQuery" @keydown.enter.prevent="searchNow" type="search" autocomplete="off" placeholder="Search products or SKU..." class="block h-9 w-full rounded-lg border-slate-200 text-sm shadow-none focus:border-navy-700 focus:ring-navy-700">
@@ -94,13 +94,13 @@
 
                 <div x-show="view === 'grid'" class="pos-catalog mt-2 grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
                     <template x-for="item in pageItems" :key="item.product_id">
-                        <button type="button" class="relative flex flex-col rounded-xl bg-white p-2 text-left shadow-sm ring-1 disabled:opacity-50" :class="inCart(item) ? 'ring-navy-600' : 'ring-slate-200/80'" :disabled="item.on_hand < 1" @click="addCatalog(item)">
-                            <span class="absolute right-2 top-2 z-10 min-w-[1.25rem] rounded-full px-1.5 text-center text-xs font-semibold leading-5" :class="item.on_hand < 1 ? 'bg-rose-600 text-white' : 'bg-white text-slate-700 shadow-sm'" x-text="item.on_hand"></span>
-                            <img x-show="item.image" :src="item.image || ''" alt="" class="h-14 w-full rounded-lg object-cover">
-                            <span x-show="!item.image" class="flex h-14 items-center justify-center rounded-lg bg-navy-50 text-base font-bold text-navy-800" x-text="(item.name || '?').slice(0, 1)"></span>
-                            <span class="mt-1.5 truncate text-sm font-semibold leading-tight text-slate-900" x-text="item.name"></span>
-                            <span class="truncate text-xs leading-tight text-slate-400" x-text="item.sku"></span>
-                            <span class="mt-0.5 text-sm font-bold leading-tight text-navy-800" x-text="money(item.unit_price)"></span>
+                        <button type="button" class="pos-card relative flex flex-col rounded-xl bg-white p-2 text-left shadow-sm ring-1 disabled:opacity-50" :class="inCart(item) ? 'ring-navy-600' : 'ring-slate-200/80'" :disabled="item.on_hand < 1" @click="addCatalog(item)">
+                            <span class="pos-card-stock absolute right-2 top-2 z-10 min-w-[1.25rem] rounded-full px-1.5 text-center text-xs font-semibold leading-5" :class="item.on_hand < 1 ? 'bg-rose-600 text-white' : 'bg-white text-slate-700 shadow-sm'" x-text="item.on_hand"></span>
+                            <img x-show="item.image" :src="item.image || ''" alt="" class="pos-card-media h-14 w-full rounded-lg object-cover">
+                            <span x-show="!item.image" class="pos-card-media flex h-14 items-center justify-center rounded-lg bg-navy-50 text-base font-bold text-navy-800" x-text="(item.name || '?').slice(0, 1)"></span>
+                            <span class="pos-card-name mt-1.5 truncate text-sm font-semibold leading-tight text-slate-900" x-text="item.name"></span>
+                            <span class="pos-card-sku truncate text-xs leading-tight text-slate-400" x-text="item.sku"></span>
+                            <span class="pos-card-price mt-0.5 text-sm font-bold leading-tight text-navy-800" x-text="money(item.unit_price)"></span>
                         </button>
                     </template>
                 </div>
@@ -112,12 +112,12 @@
                                 <span class="block truncate text-xs text-slate-400" x-text="item.sku"></span>
                             </span>
                             <span class="text-xs font-semibold" :class="item.on_hand < 1 ? 'text-rose-600' : 'text-slate-500'" x-text="item.on_hand"></span>
-                            <span class="w-24 text-right text-sm font-bold text-navy-800" x-text="money(item.unit_price)"></span>
+                            <span class="pos-list-price w-24 text-right text-sm font-bold text-navy-800" x-text="money(item.unit_price)"></span>
                         </button>
                     </template>
                 </div>
                 <p class="mt-2 text-xs text-slate-500" x-show="filtered.length === 0 && results.length === 0">Nothing matches that search.</p>
-                <div class="mt-1.5 flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-slate-500" x-show="filtered.length > perPage">
+                <div class="pos-pager mt-1.5 flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-slate-500" x-show="filtered.length > perPage">
                     <p x-text="'Showing ' + pageStart + '–' + pageEnd + ' of ' + filtered.length"></p>
                     <div class="flex items-center gap-1 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200/70">
                         <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold text-slate-600 disabled:opacity-40" :disabled="currentPage <= 1" @click="page = currentPage - 1">Previous</button>
@@ -125,15 +125,21 @@
                         <button type="button" class="rounded-full bg-navy-800 px-3 py-1 text-xs font-semibold text-white disabled:opacity-40" :disabled="currentPage >= pageCount" @click="page = currentPage + 1">Next</button>
                     </div>
                 </div>
-                <button type="button" class="pos-mobile-only mt-2 flex shrink-0 items-center justify-between rounded-xl bg-navy-800 px-3 py-3 text-sm font-semibold text-white" @click="step = 'checkout'">
-                    <span>Checkout</span>
-                    <span x-text="cart.length + (cart.length === 1 ? ' item' : ' items') + ' · ' + money(total)"></span>
-                </button>
             </div>
+
+            <button type="button" class="pos-float-bar pos-mobile-only" @click="step = 'checkout'">
+                <span>Checkout</span>
+                <span x-text="cart.length + (cart.length === 1 ? ' item' : ' items') + ' · ' + money(total)"></span>
+            </button>
+            <button type="button" class="pos-checkout-backdrop pos-mobile-only" x-show="step === 'checkout'" x-cloak @click="step = 'products'" aria-label="Close checkout"></button>
 
             <div x-ref="cart" class="pos-checkout min-h-0 flex-1 overflow-hidden">
                 <div class="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/70">
-                    <button type="button" class="pos-mobile-only mb-2 self-start text-sm font-semibold text-navy-800" @click="step = 'products'">Back to products</button>
+                    <div class="pos-mobile-only mb-1.5 flex items-center justify-between gap-2">
+                        <button type="button" class="text-sm font-semibold text-navy-800" @click="step = 'products'">Back to products</button>
+                        <span class="text-xs font-semibold text-slate-500" x-text="cart.length + (cart.length === 1 ? ' item' : ' items')"></span>
+                    </div>
+                    <p class="mb-1.5 px-0.5 text-sm" :class="messageTone === 'ok' ? 'text-navy-800' : 'text-rose-600'" x-show="message" x-text="message"></p>
                     <div class="flex shrink-0 items-center justify-between gap-2">
                         <h2 class="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                             <x-icon name="cart" />
@@ -162,13 +168,14 @@
                         </template>
                     </select>
 
-                    <div class="mt-1.5 flex min-h-0 flex-1 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2 py-2 text-center" x-show="cart.length === 0">
+                    <div class="pos-checkout-scroll">
+                    <div class="pos-cart-empty mt-1.5 flex min-h-0 flex-1 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2 py-2 text-center" x-show="cart.length === 0">
                         <div>
                             <p class="text-sm font-semibold text-slate-700">Your cart is empty</p>
                             <p class="text-xs text-slate-400">Tap a product to add it.</p>
                         </div>
                     </div>
-                    <ul class="mt-1.5 min-h-0 flex-1 space-y-1 overflow-y-auto" x-show="cart.length">
+                    <ul class="pos-cart-list mt-1.5 min-h-0 flex-1 space-y-1 overflow-y-auto" x-show="cart.length">
                         <template x-for="(line, index) in cart" :key="line.key">
                             <li class="rounded-lg bg-slate-50 px-2 py-1">
                                 <div class="flex items-start justify-between gap-2">
@@ -237,6 +244,7 @@
                         </template>
                     </div>
                     <input type="text" name="notes" placeholder="Note" class="mt-1 w-full shrink-0 rounded-md border-slate-200 text-xs">
+                    </div>
                     <div class="mt-1.5 grid shrink-0 grid-cols-2 gap-1.5">
                         <button type="button" class="rounded-lg bg-amber-500 py-2 text-sm font-semibold text-white hover:bg-amber-400 disabled:opacity-40" :disabled="cart.length === 0" @click="holdCart()">Hold</button>
                         <button type="submit" class="rounded-lg bg-navy-800 py-2 text-sm font-semibold text-white hover:bg-navy-900 disabled:opacity-60" :disabled="busy">Complete sale</button>
@@ -468,6 +476,7 @@ function posScreen(config) {
             this.orderDiscount = 0;
             this.persistHolds();
             this.holdsOpen = true;
+            this.step = 'products';
         },
         resumeHold(id) {
             const held = this.holds.find((row) => row.id === id);
@@ -502,6 +511,7 @@ function posScreen(config) {
         closeReceipt() {
             this.receiptOpen = false;
             this.receiptHtml = '';
+            this.step = 'products';
             this.$nextTick(() => this.$refs.search?.focus());
         },
         offlineQueue() {
@@ -546,6 +556,7 @@ function posScreen(config) {
             this.customerId = '';
             this.messageTone = 'ok';
             this.message = 'Saved on this till. It will reach the shop when the connection returns, and the admin will get a text then.';
+            this.step = 'products';
         },
         async flushOffline(manual) {
             if (this.flushing) return;
@@ -658,6 +669,7 @@ function posScreen(config) {
                 this.customerId = '';
                 this.receiptHtml = data.html || '';
                 this.receiptOpen = true;
+                this.step = 'products';
                 this.$nextTick(() => setTimeout(() => window.print(), 250));
             } catch (error) {
                 this.parkSale(event.target, clientRef);

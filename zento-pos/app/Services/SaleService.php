@@ -239,7 +239,7 @@ class SaleService
         $zone = config('zento.timezone', 'Africa/Accra');
         $now = now($zone);
 
-        if ($user->isCashier()) {
+        if (! $user->isOwner()) {
             if (empty($data['sold_at'])) {
                 return $now;
             }

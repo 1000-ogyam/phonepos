@@ -52,8 +52,8 @@
                 <li>Leave the customer as Walk-in, or search a name or phone and pick them.</li>
                 <li>Choose Cash, MoMo, or Card. Split is for two methods on one sale. For cash, type the amount received and the change appears.</li>
                 <li>If the connection drops, Complete sale keeps the sale on this till and sends it when the shop is back online. The admin gets a text when that sale is saved.</li>
-                <li>On a phone, products fill the first screen. Checkout opens the cart, payment, and Complete sale.</li>
-                <li>A cashier sells from the till and opens My Sales for the receipts they recorded. An accountant opens Receipts for that shop and does not sell. Inventory changes stay with the owner, the manager, and the supervisor. A cashier sale is always dated today.</li>
+                <li>On a phone, products stay on screen. Checkout floats at the bottom with the item count and total. Tap it to open the cart, payment, and Complete sale.</li>
+                <li>A manager, supervisor, accountant, or cashier sells from the till and opens My Sales for the receipts they recorded. Inventory, purchases, prices, staff, and reports stay with the owner. A sale by anyone other than the owner is always dated today.</li>
             </ol>
         </section>
 
@@ -64,7 +64,7 @@
                 <li>Open Hold orders and tap the parked sale to bring it back. If the cart already has items, those are held first.</li>
                 <li>Complete sale stays on the terminal. The receipt opens on top and the print window follows.</li>
                 <li>Check the receipt number, items, IMEI, total, amount received, and change. Print again if the paper fails, then choose New sale.</li>
-                <li>Past receipts are under Receipts on the terminal, or on the Receipts menu for an accountant. A cashier opens My Sales and sees only the sales they recorded. Open one to print or download the PDF.</li>
+                <li>The owner opens Receipts for the shop. Everyone else opens My Sales and sees only the sales they recorded. Open one to print or download the PDF.</li>
             </ol>
         </section>
 
@@ -116,7 +116,7 @@
                 @if ($can('transfers.manage'))
                     <li>Stock transfer sends several products at once. Stock leaves the source shop and arrives at the other shop in the same step.</li>
                 @else
-                    <li>Moving stock to another shop is a transfer. A supervisor, a manager, or the owner sends it.</li>
+                    <li>Moving stock to another shop is a transfer. The owner sends it.</li>
                 @endif
             </ol>
         </section>
@@ -127,7 +127,7 @@
                 <li>Momo &amp; Cash is the drawer for the shop. Filter it by day, week, month, year, or all time, and search the entries.</li>
                 <li>Momo Sales lists the mobile-money receipts so you can match them to the wallet.</li>
                 <li>Expenses are shop costs such as rent, transport, and data. They reduce the net figure on the dashboard. Export and Import use a CSV. An import adds expense rows for the selected shop.</li>
-                <li>Export downloads the dealer list. A supervisor or manager can import a CSV, and a dealer with the same name in that shop is updated.</li>
+                <li>Export downloads the dealer list. The owner can import a CSV, and a dealer with the same name in that shop is updated.</li>
                 @if ($can('dealers.view'))
                     <li>Open a dealer to record phones supplied to them and the payments they send back. The balance is what they still owe.</li>
                 @endif

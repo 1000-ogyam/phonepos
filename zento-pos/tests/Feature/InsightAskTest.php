@@ -18,9 +18,9 @@ class InsightAskTest extends TestCase
 
     public function test_a_sales_question_is_answered_from_the_shop_records(): void
     {
-        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $owner = User::query()->where('email', 'owner@zentopos.test')->first();
 
-        $this->actingAs($manager)
+        $this->actingAs($owner)->withSession(['branch_id' => \App\Models\Branch::query()->where('code', 'ACC')->value('id')])
             ->get(route('insights.index', ['q' => 'total sales for the week']))
             ->assertOk()
             ->assertSee('For this week, at this shop, you made')
@@ -30,9 +30,9 @@ class InsightAskTest extends TestCase
 
     public function test_a_product_question_names_what_was_sold(): void
     {
-        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $owner = User::query()->where('email', 'owner@zentopos.test')->first();
 
-        $this->actingAs($manager)
+        $this->actingAs($owner)->withSession(['branch_id' => \App\Models\Branch::query()->where('code', 'ACC')->value('id')])
             ->get(route('insights.index', ['q' => 'products sold today']))
             ->assertOk()
             ->assertSee('today');
@@ -40,9 +40,9 @@ class InsightAskTest extends TestCase
 
     public function test_an_unknown_question_explains_what_can_be_asked(): void
     {
-        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
+        $owner = User::query()->where('email', 'owner@zentopos.test')->first();
 
-        $this->actingAs($manager)
+        $this->actingAs($owner)->withSession(['branch_id' => \App\Models\Branch::query()->where('code', 'ACC')->value('id')])
             ->get(route('insights.index', ['q' => 'what is the weather']))
             ->assertOk()
             ->assertSee('I can answer from what this shop has recorded');

@@ -38,7 +38,7 @@ class ShopListsTest extends TestCase
             ->assertOk()
             ->assertSee('Delete');
 
-        $this->actingAs($manager)
+        $this->actingAs($owner)
             ->get(route('cash.index', ['period' => 'week', 'q' => 'open']))
             ->assertOk()
             ->assertSee('Weekly');

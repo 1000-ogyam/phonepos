@@ -18,10 +18,9 @@ class SupervisorAccessTest extends TestCase
         $this->seed();
     }
 
-    public function test_owner_can_assign_supervisor_and_the_role_runs_one_shop(): void
+    public function test_owner_can_assign_supervisor_and_the_role_sells_like_a_cashier(): void
     {
         $owner = User::query()->where('email', 'owner@zentopos.test')->first();
-        $manager = User::query()->where('email', 'manager@zentopos.test')->first();
         $role = Role::query()->where('slug', 'supervisor')->first();
         $branch = Branch::query()->where('code', 'ACC')->first();
 
@@ -31,7 +30,7 @@ class SupervisorAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Supervisor');
 
-        $this->actingAs($owner)->post(route('staff.store'), [
+        $this->actingAs($owner)->followingRedirects()->post(route('staff.store'), [
             'name' => 'Efua Supervisor',
             'email' => 'supervisor@zentopos.test',
             'phone' => '0244000099',
@@ -41,33 +40,24 @@ class SupervisorAccessTest extends TestCase
             'password_confirmation' => 'password',
             'is_active' => 1,
             '_modal' => 'staff-create',
-        ])->assertRedirect(route('staff.index'));
+        ])->assertOk();
 
         $supervisor = User::query()->where('email', 'supervisor@zentopos.test')->first();
         $this->assertNotNull($supervisor);
         $this->assertTrue($supervisor->isSupervisor());
         $this->assertSame($branch->id, $supervisor->branch_id);
 
-        $this->actingAs($supervisor)->get(route('inventory.index'))
+        $this->actingAs($supervisor)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Record Movement');
-        $this->actingAs($supervisor)->get(route('customers.index'))
-            ->assertOk()
-            ->assertSee('Add customer');
-        $this->actingAs($supervisor)->get(route('reports.index'))->assertOk();
-        $this->actingAs($supervisor)->get(route('cash.index'))->assertOk();
+            ->assertSee('Open POS')
+            ->assertSee('My Sales')
+            ->assertDontSee('Inventory');
+        $this->actingAs($supervisor)->get(route('pos.index'))->assertOk();
+        $this->actingAs($supervisor)->get(route('sales.index'))->assertOk()->assertSee('My Sales');
+        $this->actingAs($supervisor)->get(route('inventory.index'))->assertForbidden();
+        $this->actingAs($supervisor)->get(route('reports.index'))->assertForbidden();
+        $this->actingAs($supervisor)->get(route('cash.index'))->assertForbidden();
         $this->actingAs($supervisor)->get(route('staff.index'))->assertForbidden();
         $this->actingAs($supervisor)->get(route('settings.edit'))->assertForbidden();
-
-        $this->actingAs($manager)->post(route('staff.store'), [
-            'name' => 'Should stay cashier only',
-            'email' => 'blocked-supervisor@zentopos.test',
-            'role_id' => $role->id,
-            'branch_id' => $branch->id,
-            'password' => 'password',
-            'password_confirmation' => 'password',
-            'is_active' => 1,
-        ])->assertForbidden();
-        $this->assertDatabaseMissing('users', ['email' => 'blocked-supervisor@zentopos.test']);
     }
 }

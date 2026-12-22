@@ -12,7 +12,7 @@ class SaleController extends Controller
 {
     public function index(Request $request): View
     {
-        $mine = $request->user()->isCashier();
+        $mine = ! $request->user()->isOwner();
         $sales = Sale::query()
             ->with(['customer', 'user', 'branch'])
             ->forBranch()
@@ -54,7 +54,7 @@ class SaleController extends Controller
     private function guardBranch(Sale $sale): void
     {
         $user = auth()->user();
-        if ($user?->isCashier() && (int) $sale->user_id !== (int) $user->id) {
+        if ($user && ! $user->isOwner() && (int) $sale->user_id !== (int) $user->id) {
             abort(403);
         }
 

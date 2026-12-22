@@ -81,25 +81,25 @@ class ExchangeTest extends TestCase
             ->assertSessionHasErrors('branch');
         $this->assertDatabaseMissing('customers', ['name' => 'Kojo Mensah']);
 
-        $this->actingAs($manager)->get(route('customers.index'))->assertOk()->assertSee('Export')->assertSee('Import');
-        $this->actingAs($manager)->get(route('expenses.index'))->assertOk()->assertSee('Export')->assertSee('Import');
-        $this->actingAs($manager)->get(route('dealers.index'))->assertOk()->assertSee('Export')->assertSee('Import');
+        $this->actingAs($manager)->get(route('customers.index'))->assertOk()->assertSee('Export')->assertDontSee('Import');
+        $this->actingAs($manager)->get(route('expenses.index'))->assertForbidden();
+        $this->actingAs($manager)->get(route('dealers.index'))->assertOk()->assertSee('Export')->assertDontSee('Import');
 
-        $this->actingAs($manager)->post(route('customers.import'), [
+        $this->actingAs($owner)->withSession(['branch_id' => $accra->id])->post(route('customers.import'), [
             'file' => UploadedFile::fake()->createWithContent('people.csv', "Name,Phone Number\nKojo Mensah,0244111222\n"),
         ])->assertRedirect(route('customers.index'));
         $this->assertTrue(Customer::query()->where('name', 'Kojo Mensah')->where('branch_id', $accra->id)->exists());
 
-        $this->actingAs($manager)->post(route('expenses.import'), [
+        $this->actingAs($owner)->withSession(['branch_id' => $accra->id])->post(route('expenses.import'), [
             'file' => UploadedFile::fake()->createWithContent('costs.csv', "Category,Amount,Date\nAirtime,12.50,13/12/2026\n"),
         ])->assertRedirect(route('expenses.index'));
         $this->assertTrue(Expense::query()->where('branch_id', $accra->id)->where('amount', 12.50)->exists());
 
         $dealers = UploadedFile::fake()->createWithContent('shops.csv', "Dealer;Rank\nAuntie Akua;1\n");
-        $map = $this->actingAs($manager)->post(route('dealers.import'), ['file' => $dealers]);
+        $map = $this->actingAs($owner)->withSession(['branch_id' => $accra->id])->post(route('dealers.import'), ['file' => $dealers]);
         $token = basename(parse_url($map->headers->get('Location'), PHP_URL_PATH));
-        $this->keepSession($map)->actingAs($manager)->get(route('dealers.import.map', $token))->assertOk()->assertSee('Rank');
-        $this->keepSession($map)->actingAs($manager)->post(route('dealers.import.commit', $token), [
+        $this->keepSession($map)->actingAs($owner)->withSession(['branch_id' => $accra->id])->get(route('dealers.import.map', $token))->assertOk()->assertSee('Rank');
+        $this->keepSession($map)->actingAs($owner)->withSession(['branch_id' => $accra->id])->post(route('dealers.import.commit', $token), [
             'map' => ['name', ''],
         ])->assertRedirect(route('dealers.index'));
         $this->assertTrue(Dealer::query()->where('name', 'Auntie Akua')->where('branch_id', $accra->id)->exists());
@@ -128,24 +128,24 @@ class ExchangeTest extends TestCase
         $this->assertSame($kumasiBefore + 4, $stock->onHand($cable->id, $kumasi->id));
         $before += 4;
 
-        $this->actingAs($manager)->post(route('inventory.import'), [
+        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('stock.csv', "SKU,Quantity,Supplier\nACC-CABLE,4,Tema Wholesale\n"),
         ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
         $this->assertSame($before + 4, $stock->onHand($cable->id, $manager->branch_id));
 
         $different = UploadedFile::fake()->createWithContent('stock.csv', "Thing,Count\nUSB-C Cable,2\n");
-        $map = $this->actingAs($manager)->post(route('inventory.import'), ['file' => $different]);
+        $map = $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('inventory.import'), ['file' => $different]);
         $map->assertRedirect();
         $token = basename(parse_url($map->headers->get('Location'), PHP_URL_PATH));
-        $this->keepSession($map)->actingAs($manager)->get(route('inventory.import.map', $token))
+        $this->keepSession($map)->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->get(route('inventory.import.map', $token))
             ->assertOk()
             ->assertSee('Thing');
-        $this->keepSession($map)->actingAs($manager)->post(route('inventory.import.commit', $token), [
+        $this->keepSession($map)->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('inventory.import.commit', $token), [
             'map' => ['product', 'quantity'],
         ])->assertRedirect(route('inventory.index'));
         $this->assertSame($before + 6, $stock->onHand($cable->id, $manager->branch_id));
 
-        $this->actingAs($manager)->post(route('inventory.import'), [
+        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('phones.csv', "SKU,IMEIs\nPHN-A15,359111111111111\n"),
         ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
         $this->assertTrue(ProductUnit::query()->where('imei', '359111111111111')->where('branch_id', $manager->branch_id)->where('status', 'in_stock')->exists());
@@ -200,7 +200,7 @@ class ExchangeTest extends TestCase
         $fresh = "Name,Category,SKU,Barcode,CostPrice,SellingPrice,Stock,MinStock,Supplier,Status\n"
             ."IPHONE 12 - 64GIG UNLOCK,PHONES,0025,,2120,2500,11,3,1BARON,Active\n";
         $before = Product::query()->count();
-        $this->actingAs($manager)->post(route('inventory.import'), [
+        $this->actingAs($owner)->withSession(['branch_id' => $manager->branch_id])->post(route('inventory.import'), [
             'file' => UploadedFile::fake()->createWithContent('zento-phones-products.csv', $fresh),
         ])->assertRedirect(route('inventory.index'))->assertSessionHas('success');
         $created = Product::query()->where('sku', '0025')->first();
