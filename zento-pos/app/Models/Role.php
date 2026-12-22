@@ -13,4 +13,17 @@ class Role extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    public static function ensureShopRoles(): void
+    {
+        foreach ([
+            'owner' => 'Owner',
+            'manager' => 'Manager',
+            'supervisor' => 'Supervisor',
+            'accountant' => 'Accountant',
+            'cashier' => 'Cashier',
+        ] as $slug => $name) {
+            static::query()->firstOrCreate(['slug' => $slug], ['name' => $name]);
+        }
+    }
 }

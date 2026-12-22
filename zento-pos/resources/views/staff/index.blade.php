@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Staff')
 @section('content')
-    <x-page-header title="Staff" subtitle="Owners see every shop. Managers manage cashiers at their branch. Supervisors run one shop.">
+    <x-page-header title="Staff" subtitle="Owners see every shop. Managers manage cashiers at their branch. Supervisors run one shop. Accountants keep the books for one shop.">
         @if (auth()->user()->hasPermission('staff.manage'))
             <x-dialog title="Add staff" name="staff-create" :show="old('_modal') === 'staff-create'">
                 <x-slot:trigger>

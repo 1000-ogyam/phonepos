@@ -32,7 +32,7 @@
                 <li>Tick “Keep me signed in” only on a till that stays in the shop.</li>
                 <li>The green menu on the left opens each part of the system. Collapse it when you need more room. The shop logo, once uploaded in Settings, replaces the letter mark.</li>
                 <li>An owner switches the branch in the top bar. “All branches” is for looking across shops. Selling, stock in, and receipts need one shop selected.</li>
-                <li>A cashier, supervisor, or manager is already tied to their shop and does not switch.</li>
+                <li>A cashier, supervisor, accountant, or manager is already tied to their shop and does not switch.</li>
             </ol>
         </section>
 
@@ -53,7 +53,7 @@
                 <li>Choose Cash, MoMo, or Card. Split is for two methods on one sale. For cash, type the amount received and the change appears.</li>
                 <li>If the connection drops, Complete sale keeps the sale on this till and sends it when the shop is back online. The admin gets a text when that sale is saved.</li>
                 <li>On a phone, products fill the first screen. Checkout opens the cart, payment, and Complete sale.</li>
-                <li>A cashier sells from the till and opens My Sales for the receipts they recorded. Inventory and purchases are for the owner, the manager, and the supervisor. A cashier sale is always dated today.</li>
+                <li>A cashier sells from the till and opens My Sales for the receipts they recorded. An accountant opens Receipts for that shop and does not sell. Inventory changes stay with the owner, the manager, and the supervisor. A cashier sale is always dated today.</li>
             </ol>
         </section>
 
@@ -64,7 +64,7 @@
                 <li>Open Hold orders and tap the parked sale to bring it back. If the cart already has items, those are held first.</li>
                 <li>Complete sale stays on the terminal. The receipt opens on top and the print window follows.</li>
                 <li>Check the receipt number, items, IMEI, total, amount received, and change. Print again if the paper fails, then choose New sale.</li>
-                <li>Past receipts are under Receipts on the terminal. A cashier opens My Sales and sees only the sales they recorded. Open one to print or download the PDF.</li>
+                <li>Past receipts are under Receipts on the terminal, or on the Receipts menu for an accountant. A cashier opens My Sales and sees only the sales they recorded. Open one to print or download the PDF.</li>
             </ol>
         </section>
 

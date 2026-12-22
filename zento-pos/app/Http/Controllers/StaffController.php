@@ -96,7 +96,9 @@ class StaffController extends Controller
 
     private function roles(Request $request)
     {
-        $query = Role::query()->orderByRaw("CASE slug WHEN 'owner' THEN 1 WHEN 'manager' THEN 2 WHEN 'supervisor' THEN 3 WHEN 'cashier' THEN 4 ELSE 5 END");
+        Role::ensureShopRoles();
+
+        $query = Role::query()->orderByRaw("CASE slug WHEN 'owner' THEN 1 WHEN 'manager' THEN 2 WHEN 'supervisor' THEN 3 WHEN 'accountant' THEN 4 WHEN 'cashier' THEN 5 ELSE 6 END");
 
         if ($request->user()->isManager()) {
             $query->where('slug', 'cashier');
@@ -119,7 +121,7 @@ class StaffController extends Controller
         if ($role->slug === 'owner') {
             $branchId = null;
         } elseif (! $branchId) {
-            abort(422, 'Managers, supervisors, and cashiers need a branch.');
+            abort(422, 'Managers, supervisors, accountants, and cashiers need a branch.');
         }
 
         if ($actor->isManager()) {

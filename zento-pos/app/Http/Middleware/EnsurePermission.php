@@ -12,7 +12,9 @@ class EnsurePermission
     {
         $user = $request->user();
 
-        abort_unless($user && $user->hasPermission($permission), 403);
+        $needed = array_values(array_filter(explode('|', $permission)));
+
+        abort_unless($user && $user->hasAnyPermission(...$needed), 403);
 
         return $next($request);
     }

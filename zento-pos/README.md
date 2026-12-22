@@ -100,7 +100,8 @@ Two branches, phones with IMEIs, accessories with quantities, a week of sales, a
 - **Owner** sees every branch, manages settings, branches, and all staff.
 - **Manager** works in one branch: stock, dealers, expenses, reports, and cashiers for that branch.
 - **Supervisor** works in one branch: stock, dealers, expenses, reports, cash, and momo. Staff and settings stay with the owner and the manager.
-- **Cashier** sells from the till and opens My Sales for the receipts they recorded. Inventory, purchases, prices, settings, and reports stay with the owner, manager, and supervisor.
+- **Accountant** works in one branch: receipts, purchases, expenses, cash, momo, reports, and profit. Selling, stock changes, staff, and settings stay with the other roles.
+- **Cashier** sells from the till and opens My Sales for the receipts they recorded. Inventory, purchases, prices, settings, and reports stay with the owner, manager, supervisor, and accountant.
 
 ## Assumptions
 

@@ -58,6 +58,11 @@ class User extends Authenticatable
         return $this->roleSlug() === 'supervisor';
     }
 
+    public function isAccountant(): bool
+    {
+        return $this->roleSlug() === 'accountant';
+    }
+
     public function isCashier(): bool
     {
         return $this->roleSlug() === 'cashier';
@@ -74,6 +79,17 @@ class User extends Authenticatable
         $granted = config('zento.permissions', [])[$permission] ?? [];
 
         return in_array($slug, $granted, true);
+    }
+
+    public function hasAnyPermission(string ...$permissions): bool
+    {
+        foreach ($permissions as $permission) {
+            if ($this->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function roleSlug(): ?string

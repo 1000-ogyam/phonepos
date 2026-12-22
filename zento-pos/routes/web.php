@@ -45,6 +45,9 @@ $register = function () {
             Route::get('/pos/search', [PosController::class, 'search'])->name('pos.search');
             Route::get('/pos/customers', [PosController::class, 'customers'])->name('pos.customers');
             Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+        });
+
+        Route::middleware('permission:sales.view|sales.own')->group(function () {
             Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
             Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
             Route::get('/sales/{sale}/pdf', [SaleController::class, 'pdf'])->name('sales.pdf');
