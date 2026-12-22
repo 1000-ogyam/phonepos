@@ -22,6 +22,7 @@ use App\Http\Controllers\ProfitController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SmsController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\WeeklyReportController;
@@ -31,6 +32,7 @@ $register = function () {
     require __DIR__.'/auth.php';
 
     Route::get('/brand/logo', [SettingController::class, 'logo'])->name('brand.logo');
+    Route::post('/paystack/webhook', [SmsController::class, 'webhook'])->name('paystack.webhook');
 
     Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('dashboard');
@@ -205,6 +207,15 @@ $register = function () {
         });
 
         Route::get('/activity', [ActivityController::class, 'index'])->middleware('permission:activity.view')->name('activity.index');
+
+        Route::middleware('permission:sms.manage')->group(function () {
+            Route::get('/sms', [SmsController::class, 'index'])->name('sms.index');
+            Route::post('/sms/buy', [SmsController::class, 'buy'])->name('sms.buy');
+            Route::post('/sms/paystack/confirm', [SmsController::class, 'confirm'])->name('sms.paystack.confirm');
+            Route::get('/sms/paystack/callback', [SmsController::class, 'callback'])->name('sms.paystack.callback');
+            Route::put('/sms/keys', [SmsController::class, 'keys'])->name('sms.keys');
+            Route::post('/sms/test', [SmsController::class, 'test'])->name('sms.test');
+        });
 
         Route::middleware('permission:settings.manage')->group(function () {
             Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');

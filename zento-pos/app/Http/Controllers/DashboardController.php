@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Dealer;
 use App\Models\Product;
 use App\Services\ProfitService;
+use App\Services\SmsWalletService;
 use App\Services\StockService;
 use App\Support\BranchContext;
 use Illuminate\Support\Carbon;
@@ -14,7 +15,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(ProfitService $profit, StockService $stock): View
+    public function __invoke(ProfitService $profit, StockService $stock, SmsWalletService $sms): View
     {
         $branchId = BranchContext::id();
         $today = $profit->summarize(now(), now(), $branchId);
@@ -50,6 +51,8 @@ class DashboardController extends Controller
             'outOfStock' => $out,
             'productCount' => $products->count(),
             'dealerBalance' => round($dealerBalance, 2),
+            'smsCredits' => auth()->user()?->hasPermission('sms.manage') ? $sms->credits() : null,
+            'smsValue' => auth()->user()?->hasPermission('sms.manage') ? $sms->value() : null,
             'activity' => $activity,
             'branchName' => $branchId
                 ? (Branch::query()->whereKey($branchId)->value('name') ?: 'Branch')

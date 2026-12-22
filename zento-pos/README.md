@@ -97,7 +97,7 @@ Two branches, phones with IMEIs, accessories with quantities, a week of sales, a
 
 ## Roles
 
-- **Owner** sees every branch and does every upgrade: stock, prices, staff, settings, reports, expenses, cash, and momo.
+- **Owner** sees every branch and does every upgrade: stock, prices, staff, settings, SMS credits, reports, expenses, cash, and momo.
 - **Manager**, **supervisor**, **accountant**, and **cashier** work in one branch. They sell from the till and open My Sales for the receipts they recorded. Inventory, purchases, prices, staff, settings, and reports stay with the owner.
 
 ## Assumptions
@@ -117,4 +117,4 @@ Two branches, phones with IMEIs, accessories with quantities, a week of sales, a
 
 ## Left out of the MVP
 
-Online store, SMS, WhatsApp, a real payment gateway, and offline or PWA mode. Those can sit on top of the sale, customer, and payment models later.
+Online store, WhatsApp, and PWA mode. Sale texts go through Arkesel. The owner buys SMS credits with Paystack. Offline sale parking is already on the till.

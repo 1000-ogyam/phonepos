@@ -142,6 +142,9 @@
                 <li>Activity lists who signed in and what they changed. Each name shows their role.</li>
                 <li>Settings is for the owner: shop name, logo, address, phone, receipt footer, tax, and branches. The name and phone print on every receipt.</li>
                 @if ($user?->isOwner())
+                    <li>SMS shows how many sale texts are left. Each sent text costs the price on that page, starting at GH₵ 0.05. When 20 or fewer are left, the owner sees a warning and the admin phone gets a text. When the balance is finished, buy more with Paystack. Sales still complete if a text cannot go out.</li>
+                @endif
+                @if ($user?->isOwner())
                     <li>Empty the shop, also in Settings, removes the sample products, sales, stock, staff, and branches. Your sign-in and shop profile stay. Type EMPTY to confirm.</li>
                 @endif
                 <li>Sign out from your name in the top bar when you leave the till.</li>

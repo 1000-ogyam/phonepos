@@ -47,6 +47,7 @@ return [
         'dealers.manage' => ['owner'],
         'activity.view' => ['owner'],
         'settings.manage' => ['owner'],
+        'sms.manage' => ['owner'],
         'guide.view' => ['owner', 'manager', 'supervisor', 'accountant', 'cashier'],
     ],
 
@@ -72,6 +73,7 @@ return [
         ['label' => 'IMEI Lookup', 'route' => 'imei.index', 'active' => 'imei.*', 'permission' => 'imei.view', 'icon' => 'search'],
         ['label' => 'Dealers', 'route' => 'dealers.index', 'active' => 'dealers.*', 'permission' => 'dealers.view', 'icon' => 'store'],
         ['label' => 'Activity', 'route' => 'activity.index', 'active' => 'activity.*', 'permission' => 'activity.view', 'icon' => 'clock'],
+        ['label' => 'SMS', 'route' => 'sms.index', 'active' => 'sms.*', 'permission' => 'sms.manage', 'icon' => 'phone'],
         ['label' => 'Settings', 'route' => 'settings.edit', 'active' => 'settings.*|branches.*', 'permission' => 'settings.manage', 'icon' => 'cog'],
         ['label' => 'Guide', 'route' => 'guide', 'active' => 'guide', 'permission' => 'guide.view', 'icon' => 'book'],
     ],

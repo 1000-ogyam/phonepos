@@ -76,6 +76,15 @@
                     <p>{{ $lowStock > 0 ? 'Products at or below their reorder level.' : 'Every product is above its reorder level.' }}</p>
                 </a>
             @endif
+            @if (auth()->user()->hasPermission('sms.manage'))
+                <a href="{{ route('sms.index') }}" class="dash-link {{ ($smsCredits ?? 0) <= 20 ? 'is-warn' : '' }}">
+                    <div class="dash-link-top">
+                        <p class="dash-label">SMS left</p>
+                        <strong>{{ number_format((int) $smsCredits) }}</strong>
+                    </div>
+                    <p>{{ ($smsCredits ?? 0) < 1 ? 'Buy more so sale texts keep going.' : (($smsCredits ?? 0) <= 20 ? 'SMS is getting finished. Buy more soon.' : money($smsValue).' remaining at the current SMS price.') }}</p>
+                </a>
+            @endif
             @if (auth()->user()->hasPermission('dealers.view'))
                 <a href="{{ route('dealers.index') }}" class="dash-link {{ $dealerBalance > 0 ? 'is-warn' : '' }}">
                     <div class="dash-link-top">

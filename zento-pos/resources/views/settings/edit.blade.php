@@ -37,7 +37,8 @@
                 </fieldset>
                 <fieldset class="space-y-3">
                     <legend class="text-sm font-medium">Sale texts (Arkesel)</legend>
-                    <p class="text-sm text-slate-600">The admin gets a text each time a sale is saved, including a sale a cashier made offline and sent later.</p>
+                    <p class="text-sm text-slate-600">The admin gets a text each time a sale is saved, including a sale a cashier made offline and sent later. Usage, remaining texts, and Paystack top-up are on the SMS page.</p>
+                    <p><a href="{{ route('sms.index') }}" class="text-sm font-medium text-navy-800">Open SMS</a></p>
                     <x-field label="Admin phone" name="sms_admin_phone" :value="setting('sms_admin_phone')" placeholder="0240000000" />
                     <x-field label="Sender name" name="sms_sender" :value="setting('sms_sender', 'ProdeskPOS')" />
                     <x-field label="Arkesel API key" name="sms_api_key" type="password" autocomplete="new-password" />

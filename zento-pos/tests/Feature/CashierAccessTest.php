@@ -29,7 +29,10 @@ class CashierAccessTest extends TestCase
             ->assertSee('Open POS')
             ->assertSee('My Sales')
             ->assertDontSee('Inventory')
-            ->assertDontSee('Purchases');
+            ->assertDontSee('Purchases')
+            ->assertDontSee('SMS left');
+
+        $this->actingAs($cashier)->get(route('sms.index'))->assertForbidden();
 
         $this->actingAs($cashier)->get(route('inventory.index'))->assertForbidden();
         $this->actingAs($cashier)->get(route('inventory.purchases'))->assertForbidden();
@@ -107,6 +110,7 @@ class CashierAccessTest extends TestCase
             'sms_admin_phone' => '0244000000',
             'sms_sender' => 'ProdeskPOS',
         ]);
+        app(\App\Services\SmsWalletService::class)->addCredits(30);
 
         $cashier = User::query()->where('email', 'cashier@zentopos.test')->first();
         $product = Product::query()->where('sku', 'ACC-CABLE')->first();
