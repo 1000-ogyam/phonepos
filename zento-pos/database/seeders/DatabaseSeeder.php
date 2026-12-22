@@ -25,8 +25,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $roles = collect(['owner' => 'Owner', 'manager' => 'Manager', 'cashier' => 'Cashier'])
-            ->map(fn ($name, $slug) => Role::query()->create(['name' => $name, 'slug' => $slug]));
+        $roles = collect(['owner' => 'Owner', 'manager' => 'Manager', 'supervisor' => 'Supervisor', 'cashier' => 'Cashier'])
+            ->map(fn ($name, $slug) => Role::query()->firstOrCreate(['slug' => $slug], ['name' => $name]));
 
         $accra = Branch::query()->create([
             'name' => 'Accra Main',

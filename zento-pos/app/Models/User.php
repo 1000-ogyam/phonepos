@@ -53,6 +53,11 @@ class User extends Authenticatable
         return $this->roleSlug() === 'manager';
     }
 
+    public function isSupervisor(): bool
+    {
+        return $this->roleSlug() === 'supervisor';
+    }
+
     public function isCashier(): bool
     {
         return $this->roleSlug() === 'cashier';

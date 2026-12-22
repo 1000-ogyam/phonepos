@@ -32,7 +32,7 @@
                 <li>Tick “Keep me signed in” only on a till that stays in the shop.</li>
                 <li>The green menu on the left opens each part of the system. Collapse it when you need more room. The shop logo, once uploaded in Settings, replaces the letter mark.</li>
                 <li>An owner switches the branch in the top bar. “All branches” is for looking across shops. Selling, stock in, and receipts need one shop selected.</li>
-                <li>A cashier or manager is already tied to their shop and does not switch.</li>
+                <li>A cashier, supervisor, or manager is already tied to their shop and does not switch.</li>
             </ol>
         </section>
 
@@ -52,7 +52,7 @@
                 <li>Leave the customer as Walk-in, or search a name or phone and pick them.</li>
                 <li>Choose Cash, MoMo, or Card. Split is for two methods on one sale. For cash, type the amount received and the change appears.</li>
                 <li>If the connection drops, Complete sale keeps the sale on this till and sends it when the shop is back online. The admin gets a text when that sale is saved.</li>
-                <li>A cashier can sell and can see how many products are left, including what is out of stock. Changing products, customers, expenses, stock, and past dates is for the owner and the manager. A cashier sale is always dated today.</li>
+                <li>A cashier can sell and can see how many products are left, including what is out of stock. Changing products, customers, expenses, stock, and past dates is for the owner, the manager, and the supervisor. A cashier sale is always dated today.</li>
             </ol>
         </section>
 
@@ -115,7 +115,7 @@
                 @if ($can('transfers.manage'))
                     <li>Stock transfer sends several products at once. Stock leaves the source shop and arrives at the other shop in the same step.</li>
                 @else
-                    <li>Moving stock to another shop is a transfer. A manager or the owner sends it.</li>
+                    <li>Moving stock to another shop is a transfer. A supervisor, a manager, or the owner sends it.</li>
                 @endif
             </ol>
         </section>
@@ -126,7 +126,7 @@
                 <li>Momo &amp; Cash is the drawer for the shop. Filter it by day, week, month, year, or all time, and search the entries.</li>
                 <li>Momo Sales lists the mobile-money receipts so you can match them to the wallet.</li>
                 <li>Expenses are shop costs such as rent, transport, and data. They reduce the net figure on the dashboard. Export and Import use a CSV. An import adds expense rows for the selected shop.</li>
-                <li>Export downloads the dealer list. A manager can import a CSV, and a dealer with the same name in that shop is updated.</li>
+                <li>Export downloads the dealer list. A supervisor or manager can import a CSV, and a dealer with the same name in that shop is updated.</li>
                 @if ($can('dealers.view'))
                     <li>Open a dealer to record phones supplied to them and the payments they send back. The balance is what they still owe.</li>
                 @endif
