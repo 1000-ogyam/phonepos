@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaleUpdateRequest;
+use App\Models\ActivityLog;
+use App\Models\Customer;
 use App\Models\Sale;
+use App\Services\SaleService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -27,15 +32,50 @@ class SaleController extends Controller
         ]);
     }
 
-    public function show(Sale $sale): View
+    public function show(Sale $sale, SaleService $sales): View
     {
         $this->guardBranch($sale);
+        $sales->ensureSaleColumns();
         $sale->load(['items.product', 'payments', 'customer', 'user', 'branch']);
 
         return view('sales.show', [
             'sale' => $sale,
             'logo' => $this->logoData(),
+            'history' => auth()->user()?->isOwner()
+                ? ActivityLog::query()
+                    ->with('user.role')
+                    ->where('subject_type', $sale->getMorphClass())
+                    ->where('subject_id', $sale->id)
+                    ->whereIn('action', ['sale.created', 'sale.price_changed', 'sale.discount', 'sale.updated'])
+                    ->latest()
+                    ->get()
+                : collect(),
         ]);
+    }
+
+    public function edit(Sale $sale, SaleService $sales): View
+    {
+        abort_unless(auth()->user()?->hasPermission('sales.edit'), 403);
+        $this->guardBranch($sale);
+        $sales->ensureSaleColumns();
+        $sale->load(['items.product', 'payments', 'customer', 'branch']);
+
+        return view('sales.edit', [
+            'sale' => $sale,
+            'customers' => Customer::query()
+                ->where('branch_id', $sale->branch_id)
+                ->orderBy('name')
+                ->get(['id', 'name', 'phone']),
+            'methods' => payment_methods(),
+        ]);
+    }
+
+    public function update(SaleUpdateRequest $request, Sale $sale, SaleService $sales): RedirectResponse
+    {
+        $this->guardBranch($sale);
+        $sales->update($sale, $request->user(), $request->validated());
+
+        return redirect()->route('sales.show', $sale)->with('success', 'Sale '.$sale->receipt_no.' updated.');
     }
 
     public function pdf(Sale $sale): Response

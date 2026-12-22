@@ -55,6 +55,11 @@ $register = function () {
             Route::get('/sales/{sale}/pdf', [SaleController::class, 'pdf'])->name('sales.pdf');
         });
 
+        Route::middleware('permission:sales.edit')->group(function () {
+            Route::get('/sales/{sale}/edit', [SaleController::class, 'edit'])->name('sales.edit');
+            Route::put('/sales/{sale}', [SaleController::class, 'update'])->name('sales.update');
+        });
+
         Route::middleware('permission:products.manage')->group(function () {
             Route::post('/products/import', [ExchangeController::class, 'upload'])->defaults('type', 'products')->name('products.import');
             Route::get('/products/import/{token}', [ExchangeController::class, 'map'])->defaults('type', 'products')->name('products.import.map');

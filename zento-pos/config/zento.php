@@ -24,6 +24,7 @@ return [
         'pos.access' => ['owner', 'manager', 'supervisor', 'accountant', 'cashier'],
         'sales.view' => ['owner'],
         'sales.own' => ['manager', 'supervisor', 'accountant', 'cashier'],
+        'sales.edit' => ['owner'],
         'products.view' => ['owner', 'manager', 'supervisor', 'accountant', 'cashier'],
         'products.manage' => ['owner'],
         'inventory.view' => ['owner'],

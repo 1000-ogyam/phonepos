@@ -9,9 +9,11 @@ use App\Models\ProductUnit;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class SaleService
@@ -21,8 +23,18 @@ class SaleService
         private ActivityLogger $activity,
     ) {}
 
+    public function ensureSaleColumns(): void
+    {
+        if (! Schema::hasColumn('sale_items', 'list_price')) {
+            Schema::table('sale_items', function (Blueprint $table) {
+                $table->decimal('list_price', 12, 2)->nullable()->after('quantity');
+            });
+        }
+    }
+
     public function checkout(User $user, int $branchId, array $data): Sale
     {
+        $this->ensureSaleColumns();
         $clientRef = trim((string) ($data['client_ref'] ?? ''));
         $data['client_ref'] = $clientRef !== '' ? $clientRef : null;
 
@@ -172,6 +184,7 @@ class SaleService
                     'description' => trim($product->name.' '.($product->model ?? '')),
                     'imei' => $unit?->imei,
                     'quantity' => $line['qty'],
+                    'list_price' => (float) $product->selling_price,
                     'unit_price' => $line['unit_price'],
                     'discount' => $line['discount'],
                     'cost_price' => $line['cost'],
@@ -211,6 +224,8 @@ class SaleService
                 $branchId,
             );
 
+            $this->logTillChanges($sale->load('items'), $user, $branchId);
+
             return $sale->load(['items.product', 'payments', 'customer', 'user', 'branch']);
             });
         } catch (UniqueConstraintViolationException $exception) {
@@ -232,6 +247,155 @@ class SaleService
             ->where('client_ref', $clientRef)
             ->first()
             ?->load(['items.product', 'payments', 'customer', 'user', 'branch']);
+    }
+
+    public function update(Sale $sale, User $user, array $data): Sale
+    {
+        abort_unless($user->isOwner(), 403);
+        $this->ensureSaleColumns();
+
+        return DB::transaction(function () use ($sale, $user, $data) {
+            $sale = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            $sale->load(['items.product', 'items.unit', 'payments', 'customer']);
+
+            $before = $this->saleSnapshot($sale);
+            $kept = [];
+
+            foreach ($data['items'] ?? [] as $row) {
+                if (! empty($row['remove'])) {
+                    continue;
+                }
+
+                $item = $sale->items->firstWhere('id', (int) ($row['id'] ?? 0));
+
+                if (! $item) {
+                    throw ValidationException::withMessages(['items' => 'One of the sale lines is no longer on this receipt.']);
+                }
+
+                $kept[] = $item->id;
+                $qty = (int) ($row['quantity'] ?? 0);
+                $unitPrice = round((float) ($row['unit_price'] ?? 0), 2);
+                $discount = round((float) ($row['discount'] ?? 0), 2);
+
+                if ($qty < 1 || $unitPrice < 0 || $discount < 0) {
+                    throw ValidationException::withMessages(['items' => 'Check quantities, prices, and discounts.']);
+                }
+
+                if ($item->product_unit_id && $qty !== 1) {
+                    throw ValidationException::withMessages(['items' => "{$item->description} stays as one IMEI."]);
+                }
+
+                $gross = round($unitPrice * $qty, 2);
+
+                if ($discount > $gross) {
+                    throw ValidationException::withMessages(['items' => "Discount is higher than the line total for {$item->description}."]);
+                }
+
+                if (! $item->product_unit_id && $qty !== (int) $item->quantity) {
+                    $this->adjustSoldQuantity($item, $qty, $user, $sale);
+                }
+
+                $item->update([
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'discount' => $discount,
+                    'total' => round($gross - $discount, 2),
+                    'list_price' => $item->list_price ?? $item->catalogPrice(),
+                ]);
+            }
+
+            foreach ($sale->items as $item) {
+                if (! in_array($item->id, $kept, true)) {
+                    $this->restockSaleItem($item, $user, $sale);
+                    $item->delete();
+                }
+            }
+
+            $sale->load('items');
+
+            if ($sale->items->isEmpty()) {
+                throw ValidationException::withMessages(['items' => 'Keep at least one item on the sale.']);
+            }
+
+            $subtotal = round((float) $sale->items->sum('total'), 2);
+            $orderDiscount = round((float) ($data['order_discount'] ?? 0), 2);
+
+            if ($orderDiscount < 0 || $orderDiscount > $subtotal) {
+                throw ValidationException::withMessages(['order_discount' => 'Order discount cannot exceed the subtotal.']);
+            }
+
+            $taxable = round($subtotal - $orderDiscount, 2);
+            $tax = round($taxable * (tax_rate() / 100), 2);
+            $total = round($taxable + $tax, 2);
+            $customer = null;
+
+            if (! empty($data['customer_id'])) {
+                $customer = Customer::query()->find($data['customer_id']);
+
+                if (! $customer || ($customer->branch_id && (int) $customer->branch_id !== (int) $sale->branch_id)) {
+                    throw ValidationException::withMessages(['customer_id' => 'Choose a customer from this shop.']);
+                }
+            }
+
+            $soldAt = Carbon::parse($data['sold_at'])->timezone(config('zento.timezone', 'Africa/Accra'));
+            [$payments, $tendered, $change] = $this->paymentsFor($data, $total, $customer);
+            $amountPaid = round(collect($payments)->sum('amount'), 2);
+
+            $sale->payments()->delete();
+
+            foreach ($payments as $payment) {
+                if ($payment['amount'] <= 0) {
+                    continue;
+                }
+
+                Payment::query()->create([
+                    'sale_id' => $sale->id,
+                    'customer_id' => $customer?->id,
+                    'branch_id' => $sale->branch_id,
+                    'user_id' => $user->id,
+                    'method' => $payment['method'],
+                    'amount' => $payment['amount'],
+                    'reference' => $payment['reference'] ?? null,
+                    'paid_at' => $soldAt,
+                ]);
+            }
+
+            $sale->update([
+                'customer_id' => $customer?->id,
+                'subtotal' => $subtotal,
+                'discount' => $orderDiscount,
+                'tax' => $tax,
+                'total' => $total,
+                'amount_paid' => $amountPaid,
+                'tendered' => $tendered,
+                'change_due' => $change,
+                'payment_method' => $data['payment_method'],
+                'notes' => $data['notes'] ?? null,
+                'sold_at' => $soldAt,
+            ]);
+
+            foreach ($sale->items as $item) {
+                if ($item->unit) {
+                    $item->unit->update(['sold_at' => $soldAt]);
+                }
+            }
+
+            $sale->load(['items.product', 'items.unit', 'payments', 'customer', 'user', 'branch']);
+            $after = $this->saleSnapshot($sale);
+
+            $this->activity->log(
+                'sale.updated',
+                $user->name.' edited sale '.$sale->receipt_no.' from '.money($before['total']).' to '.money($after['total']),
+                $sale,
+                ['before' => $before, 'after' => $after],
+                $user,
+                $sale->branch_id,
+            );
+
+            $this->logEditedPrices($sale, $user, $before, $after);
+
+            return $sale;
+        });
     }
 
     private function soldAt(User $user, array $data): Carbon
@@ -368,6 +532,206 @@ class SaleService
                 'reference' => $data['reference'] ?? null,
             ],
         ], $method === 'cash' ? $tendered : null, $change];
+    }
+
+    private function logTillChanges(Sale $sale, User $user, int $branchId): void
+    {
+        foreach ($sale->items as $item) {
+            $catalog = $item->catalogPrice();
+            $sold = (float) $item->unit_price;
+            $discount = (float) $item->discount;
+
+            if (abs($catalog - $sold) > 0.009) {
+                $this->activity->log(
+                    'sale.price_changed',
+                    $user->name.' sold '.$item->description.' at '.money($sold).' instead of '.money($catalog).' on '.$sale->receipt_no,
+                    $sale,
+                    [
+                        'item_id' => $item->id,
+                        'description' => $item->description,
+                        'list_price' => $catalog,
+                        'unit_price' => $sold,
+                    ],
+                    $user,
+                    $branchId,
+                );
+            }
+
+            if ($discount > 0.009) {
+                $this->activity->log(
+                    'sale.discount',
+                    $user->name.' discounted '.$item->description.' by '.money($discount).' on '.$sale->receipt_no,
+                    $sale,
+                    [
+                        'item_id' => $item->id,
+                        'description' => $item->description,
+                        'discount' => $discount,
+                    ],
+                    $user,
+                    $branchId,
+                );
+            }
+        }
+
+        if ((float) $sale->discount > 0.009) {
+            $this->activity->log(
+                'sale.discount',
+                $user->name.' gave an order discount of '.money($sale->discount).' on '.$sale->receipt_no,
+                $sale,
+                ['discount' => (float) $sale->discount],
+                $user,
+                $branchId,
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function logEditedPrices(Sale $sale, User $user, array $before, array $after): void
+    {
+        $beforeItems = collect($before['items'] ?? [])->keyBy('id');
+
+        foreach ($after['items'] ?? [] as $item) {
+            $old = $beforeItems->get($item['id']);
+
+            if (! $old) {
+                continue;
+            }
+
+            if (abs((float) $old['unit_price'] - (float) $item['unit_price']) > 0.009) {
+                $this->activity->log(
+                    'sale.price_changed',
+                    $user->name.' changed '.$item['description'].' on '.$sale->receipt_no.' from '.money($old['unit_price']).' to '.money($item['unit_price']),
+                    $sale,
+                    ['item_id' => $item['id'], 'from' => $old['unit_price'], 'to' => $item['unit_price']],
+                    $user,
+                    $sale->branch_id,
+                );
+            }
+
+            if (abs((float) $old['discount'] - (float) $item['discount']) > 0.009) {
+                $this->activity->log(
+                    'sale.discount',
+                    $user->name.' changed the discount on '.$item['description'].' for '.$sale->receipt_no.' from '.money($old['discount']).' to '.money($item['discount']),
+                    $sale,
+                    ['item_id' => $item['id'], 'from' => $old['discount'], 'to' => $item['discount']],
+                    $user,
+                    $sale->branch_id,
+                );
+            }
+        }
+
+        if (abs((float) ($before['discount'] ?? 0) - (float) ($after['discount'] ?? 0)) > 0.009) {
+            $this->activity->log(
+                'sale.discount',
+                $user->name.' changed the order discount on '.$sale->receipt_no.' from '.money($before['discount'] ?? 0).' to '.money($after['discount'] ?? 0),
+                $sale,
+                ['from' => $before['discount'] ?? 0, 'to' => $after['discount'] ?? 0],
+                $user,
+                $sale->branch_id,
+            );
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function saleSnapshot(Sale $sale): array
+    {
+        return [
+            'sold_at' => optional($sale->sold_at)?->toDateTimeString(),
+            'customer' => $sale->customer?->name,
+            'discount' => (float) $sale->discount,
+            'total' => (float) $sale->total,
+            'payment_method' => $sale->payment_method,
+            'items' => $sale->items->map(fn (SaleItem $item) => [
+                'id' => $item->id,
+                'description' => $item->description,
+                'quantity' => (int) $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'discount' => (float) $item->discount,
+                'total' => (float) $item->total,
+            ])->values()->all(),
+        ];
+    }
+
+    private function adjustSoldQuantity(SaleItem $item, int $quantity, User $user, Sale $sale): void
+    {
+        $product = $item->product;
+
+        if (! $product) {
+            throw ValidationException::withMessages(['items' => 'A product on this sale is missing.']);
+        }
+
+        $delta = $quantity - (int) $item->quantity;
+
+        if ($delta > 0) {
+            $this->stock->sellQuantity($product, (int) $sale->branch_id, $delta, $user, $item);
+
+            return;
+        }
+
+        $this->stock->record(
+            (int) $sale->branch_id,
+            $product,
+            abs($delta),
+            'return',
+            $user,
+            null,
+            $item,
+            'Sale '.$sale->receipt_no.' edited',
+            (float) $item->cost_price,
+        );
+    }
+
+    private function restockSaleItem(SaleItem $item, User $user, Sale $sale): void
+    {
+        $product = $item->product;
+
+        if (! $product) {
+            throw ValidationException::withMessages(['items' => 'A product on this sale is missing.']);
+        }
+
+        if ($item->product_unit_id) {
+            $unit = $item->unit;
+
+            if (! $unit || $unit->status !== 'sold' || (int) $unit->sale_item_id !== (int) $item->id) {
+                throw ValidationException::withMessages(['items' => "IMEI {$item->imei} cannot go back to stock from this sale."]);
+            }
+
+            $unit->update([
+                'status' => 'in_stock',
+                'sold_at' => null,
+                'sale_item_id' => null,
+            ]);
+            $this->stock->record(
+                (int) $sale->branch_id,
+                $product,
+                1,
+                'return',
+                $user,
+                $unit,
+                $item,
+                'Removed from sale '.$sale->receipt_no,
+                (float) $item->cost_price,
+            );
+
+            return;
+        }
+
+        $this->stock->record(
+            (int) $sale->branch_id,
+            $product,
+            (int) $item->quantity,
+            'return',
+            $user,
+            null,
+            $item,
+            'Removed from sale '.$sale->receipt_no,
+            (float) $item->cost_price,
+        );
     }
 
     private function nextReceiptNumber(Carbon $soldAt): string

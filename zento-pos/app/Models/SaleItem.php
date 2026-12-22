@@ -9,17 +9,32 @@ class SaleItem extends Model
 {
     protected $fillable = [
         'sale_id', 'product_id', 'product_unit_id', 'description', 'imei',
-        'quantity', 'unit_price', 'discount', 'cost_price', 'total',
+        'quantity', 'list_price', 'unit_price', 'discount', 'cost_price', 'total',
     ];
 
     protected function casts(): array
     {
         return [
+            'list_price' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'discount' => 'decimal:2',
             'cost_price' => 'decimal:2',
             'total' => 'decimal:2',
         ];
+    }
+
+    public function catalogPrice(): float
+    {
+        if ($this->list_price !== null) {
+            return (float) $this->list_price;
+        }
+
+        return (float) ($this->product?->selling_price ?? $this->unit_price);
+    }
+
+    public function priceChanged(): bool
+    {
+        return abs($this->catalogPrice() - (float) $this->unit_price) > 0.009;
     }
 
     public function sale(): BelongsTo

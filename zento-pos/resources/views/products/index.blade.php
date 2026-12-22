@@ -30,6 +30,8 @@
                     'lockedType' => false,
                     'modal' => 'product-create',
                     'inDialog' => true,
+                    'stockShops' => $stockShops,
+                    'productStock' => [],
                 ])
             </x-dialog>
         @endif
@@ -115,6 +117,8 @@
                     'lockedType' => (bool) $product->movements_exists,
                     'modal' => 'product-'.$product->id,
                     'inDialog' => true,
+                    'stockShops' => $stockShops,
+                    'productStock' => $branchStock[$product->id] ?? [],
                 ])
             </x-dialog>
         @endforeach

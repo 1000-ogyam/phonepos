@@ -28,6 +28,8 @@ class ProductRequest extends FormRequest
             'cost_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
             'reorder_level' => ['required', 'integer', 'min:0'],
+            'stock' => ['nullable', 'array'],
+            'stock.*' => ['nullable', 'integer', 'min:0'],
             'track_type' => ['required', 'in:imei,quantity'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],

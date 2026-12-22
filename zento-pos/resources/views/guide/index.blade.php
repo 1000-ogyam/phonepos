@@ -65,6 +65,9 @@
                 <li>Complete sale stays on the terminal. The receipt opens on top and the print window follows.</li>
                 <li>Check the receipt number, items, IMEI, total, amount received, and change. Print again if the paper fails, then choose New sale.</li>
                 <li>The owner opens Receipts for the shop. Everyone else opens My Sales and sees only the sales they recorded. Open one to print or download the PDF.</li>
+                @if ($user?->isOwner())
+                    <li>If a price or discount was changed on the till, Activity and the receipt keep that history. Open Edit sale to correct the date, customer, items, price, discount, or payment. Staff cannot edit a saved sale.</li>
+                @endif
             </ol>
         </section>
 
@@ -104,7 +107,7 @@
         <section class="guide-panel" role="tabpanel" x-show="tab === 'stock'" x-cloak>
             <h2>Products and stock</h2>
             <ol class="list-decimal">
-                <li>On Products, choose Add product. Give it a name, category, cost, and selling price. Profit on that list is the selling price minus the cost.</li>
+                <li>On Products, choose Add product. Give it a name, category, cost, and selling price. Profit on that list is the selling price minus the cost. For an accessory, type the stock count on that form. Edit can change that count later. All branches lets you set each shop. Phones still get stock from IMEIs on Stock in.</li>
                 <li>Export downloads the product list. Import reads a CSV back in. Columns such as CostPrice, SellingPrice, Stock, MinStock, and Status are recognised. A selected shop receives the Stock count. All branches adds that count to every shop. Stock is added when that product is still at zero in the shop. If the column names differ, match them before the rows are saved. A matching SKU updates that product when the name is the same. A repeated SKU with a different name is saved as its own product.</li>
                 <li>Phones are tracked by IMEI. Cables, cases, and other accessories are tracked by quantity. That choice locks after the first stock movement.</li>
                 <li>Delete a product only when none are still on hand. Delete a dealer only when they are not still holding phones.</li>

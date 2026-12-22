@@ -17,7 +17,12 @@
                         <td class="px-4 py-3">{{ $sale->customer?->name ?? 'Walk-in' }}</td>
                         <td class="px-4 py-3">{{ $sale->user?->name }}</td>
                         <td class="num">{{ money($sale->total) }}</td>
-                        <td class="actions"><a href="{{ route('sales.show', $sale) }}" class="text-navy-800">Open</a></td>
+                        <td class="actions">
+                            <a href="{{ route('sales.show', $sale) }}" class="text-navy-800">Open</a>
+                            @if (auth()->user()->hasPermission('sales.edit'))
+                                <a href="{{ route('sales.edit', $sale) }}" class="text-navy-800">Edit</a>
+                            @endif
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No sales yet.</td></tr>

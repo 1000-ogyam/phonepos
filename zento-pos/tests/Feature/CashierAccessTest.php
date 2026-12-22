@@ -97,8 +97,10 @@ class CashierAccessTest extends TestCase
         $this->assertStringNotContainsString($theirs->receipt_no, $listed);
         $this->assertStringNotContainsString('Kwame Boateng', $listed);
 
-        $this->actingAs($cashier)->get(route('sales.show', $mine))->assertOk();
+        $this->actingAs($cashier)->get(route('sales.show', $mine))->assertOk()->assertDontSee('Edit sale');
         $this->actingAs($cashier)->get(route('sales.show', $theirs))->assertForbidden();
+        $this->actingAs($cashier)->get(route('sales.edit', $mine))->assertForbidden();
+        $this->actingAs($cashier)->put(route('sales.update', $mine), [])->assertForbidden();
     }
 
     public function test_a_cashier_sale_stays_on_today_and_texts_the_admin_once(): void

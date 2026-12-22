@@ -4,8 +4,22 @@
     $prefix = $modal.($product->exists ? '-'.$product->id : '');
     $active = $pick('is_active', $product->is_active ?? true);
     $activeOn = ! in_array($active, [false, 0, '0', null], true);
+    $lockedType = $lockedType ?? false;
+    $selectedBranch = \App\Support\BranchContext::id();
+    $stockShops = $stockShops ?? \App\Models\Branch::query()
+        ->where('is_active', true)
+        ->when($selectedBranch, fn ($query) => $query->whereKey($selectedBranch))
+        ->orderBy('name')
+        ->get();
+    $productStock = $productStock ?? [];
+    if ($product->exists && $productStock === []) {
+        foreach ($stockShops as $shop) {
+            $productStock[$shop->id] = app(\App\Services\StockService::class)->onHand($product->id, $shop->id);
+        }
+    }
+    $track = $pick('track_type', $product->track_type ?: 'quantity');
 @endphp
-<form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2">
+<form method="POST" action="{{ $product->exists ? route('products.update', $product) : route('products.store') }}" enctype="multipart/form-data" class="grid gap-4 sm:grid-cols-2" x-data="{ track: @js($track) }">
     @csrf
     @if ($product->exists) @method('PUT') @endif
     <input type="hidden" name="_modal" value="{{ $modal }}">
@@ -40,13 +54,46 @@
     <x-field label="Reorder level" name="reorder_level" :id="$prefix.'-reorder'" type="number" :value="$pick('reorder_level', $product->reorder_level ?? 2)" :show-error="$mine" raw required />
     <div>
         <label class="block text-sm font-medium" for="{{ $prefix }}-track">Tracking</label>
-        <select id="{{ $prefix }}-track" name="track_type" class="mt-1 w-full rounded-lg border-slate-300 text-sm" @disabled($lockedType)>
-            <option value="quantity" @selected($pick('track_type', $product->track_type ?: 'quantity') === 'quantity')>Quantity</option>
-            <option value="imei" @selected($pick('track_type', $product->track_type) === 'imei')>IMEI</option>
+        <select id="{{ $prefix }}-track" name="track_type" class="mt-1 w-full rounded-lg border-slate-300 text-sm" x-model="track" @disabled($lockedType)>
+            <option value="quantity" @selected($track === 'quantity')>Quantity</option>
+            <option value="imei" @selected($track === 'imei')>IMEI</option>
         </select>
         @if ($lockedType)
             <input type="hidden" name="track_type" value="{{ $product->track_type }}">
             <p class="mt-1 text-xs text-slate-500">Tracking is locked because this product already has stock history.</p>
+        @endif
+    </div>
+    <div class="sm:col-span-2" x-show="track === 'quantity'" x-cloak>
+        <p class="text-sm font-medium">Stock</p>
+        @if ($stockShops->isEmpty())
+            <p class="mt-1 text-xs text-slate-500">Add a shop in Settings before entering stock.</p>
+        @else
+            <div class="mt-1 grid gap-3 sm:grid-cols-2">
+                @foreach ($stockShops as $shop)
+                    <x-field
+                        label="{{ $shop->name }}"
+                        name="stock[{{ $shop->id }}]"
+                        :id="$prefix.'-stock-'.$shop->id"
+                        type="number"
+                        min="0"
+                        :value="$pick('stock.'.$shop->id, $productStock[$shop->id] ?? 0)"
+                        :show-error="$mine"
+                        raw
+                    />
+                @endforeach
+            </div>
+            <p class="mt-1 text-xs text-slate-500">{{ $selectedBranch ? 'This count is the stock on hand in the selected shop.' : 'All branches is selected, so each shop has its own count.' }}</p>
+        @endif
+    </div>
+    <div class="sm:col-span-2" x-show="track === 'imei'" x-cloak>
+        <p class="text-sm font-medium">Stock</p>
+        <p class="mt-1 text-xs text-slate-500">Phones are counted by IMEI. Add or remove handsets from Inventory, Stock in.</p>
+        @if ($product->exists)
+            <ul class="mt-2 space-y-1 text-sm text-slate-700">
+                @foreach ($stockShops as $shop)
+                    <li>{{ $shop->name }}: {{ (int) ($productStock[$shop->id] ?? 0) }}</li>
+                @endforeach
+            </ul>
         @endif
     </div>
     <div class="sm:col-span-2">

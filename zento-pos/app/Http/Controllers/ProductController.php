@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductRequest;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Services\ActivityLogger;
 use App\Services\StockService;
 use App\Support\BranchContext;
@@ -41,12 +43,30 @@ class ProductController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $stockShops = Branch::query()
+            ->where('is_active', true)
+            ->when($branchId, fn ($query) => $query->whereKey($branchId))
+            ->orderBy('name')
+            ->get();
+        $branchStock = [];
+        StockMovement::query()
+            ->selectRaw('product_id, branch_id, SUM(quantity) as qty')
+            ->whereIn('product_id', $products->pluck('id'))
+            ->when($branchId, fn ($query) => $query->where('branch_id', $branchId))
+            ->groupBy('product_id', 'branch_id')
+            ->get()
+            ->each(function ($row) use (&$branchStock) {
+                $branchStock[$row->product_id][$row->branch_id] = (int) $row->qty;
+            });
+
         return view('products.index', [
             'products' => $products,
             'search' => $search,
             'categoryId' => $categoryId,
             'categoryName' => $categories->firstWhere('id', $categoryId)?->name,
             'stock' => $stock->onHandMap($branchId),
+            'stockShops' => $stockShops,
+            'branchStock' => $branchStock,
             'categories' => $categories,
             'brands' => Brand::query()->orderBy('name')->get(),
             'trashCount' => Product::onlyTrashed()->count(),
@@ -91,10 +111,11 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(ProductRequest $request, ActivityLogger $log): RedirectResponse
+    public function store(ProductRequest $request, ActivityLogger $log, StockService $stock): RedirectResponse
     {
         $product = Product::query()->create($this->attributes($request));
         $log->log('product.created', "Added product {$product->name}", $product);
+        $this->applyStock($request, $product, $stock, $log);
 
         return back()->with('success', 'Product saved.');
     }
@@ -140,7 +161,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product, ActivityLogger $log): RedirectResponse
+    public function update(ProductRequest $request, Product $product, ActivityLogger $log, StockService $stock): RedirectResponse
     {
         $before = ['selling_price' => (float) $product->selling_price, 'cost_price' => (float) $product->cost_price];
         $attributes = $this->attributes($request, $product);
@@ -160,6 +181,8 @@ class ProductController extends Controller
             $log->log('product.updated', "Updated product {$product->name}", $product);
         }
 
+        $this->applyStock($request, $product->fresh(), $stock, $log);
+
         return back()->with('success', 'Product updated.');
     }
 
@@ -174,6 +197,43 @@ class ProductController extends Controller
         $log->log('product.deleted', "Deleted product {$name}");
 
         return redirect()->route('products.index')->with('success', 'Product deleted.');
+    }
+
+    private function applyStock(ProductRequest $request, Product $product, StockService $stock, ActivityLogger $log): void
+    {
+        if ($product->tracksImei() || ! $request->exists('stock')) {
+            return;
+        }
+
+        $allowed = BranchContext::id()
+            ? [BranchContext::id()]
+            : Branch::query()->where('is_active', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        foreach ($request->input('stock', []) as $branchId => $wanted) {
+            $branchId = (int) $branchId;
+
+            if (! in_array($branchId, $allowed, true) || $wanted === null || $wanted === '') {
+                continue;
+            }
+
+            $wanted = (int) $wanted;
+            $current = $stock->onHand($product->id, $branchId);
+            $delta = $wanted - $current;
+
+            if ($delta === 0) {
+                continue;
+            }
+
+            $stock->adjustQuantity($product, $branchId, $delta, 'Set from product form', $request->user());
+            $log->log(
+                'stock.adjusted',
+                "Set {$product->name} stock to {$wanted}",
+                $product,
+                ['from' => $current, 'to' => $wanted],
+                $request->user(),
+                $branchId,
+            );
+        }
     }
 
     private function attributes(ProductRequest $request, ?Product $existing = null): array

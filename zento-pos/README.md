@@ -97,8 +97,8 @@ Two branches, phones with IMEIs, accessories with quantities, a week of sales, a
 
 ## Roles
 
-- **Owner** sees every branch and does every upgrade: stock, prices, staff, settings, SMS credits, reports, expenses, cash, and momo.
-- **Manager**, **supervisor**, **accountant**, and **cashier** work in one branch. They sell from the till and open My Sales for the receipts they recorded. Inventory, purchases, prices, staff, settings, and reports stay with the owner.
+- **Owner** sees every branch and does every upgrade: stock, prices, staff, settings, SMS credits, reports, expenses, cash, momo, and sale corrections. Till price and discount changes are kept in Activity and on the receipt.
+- **Manager**, **supervisor**, **accountant**, and **cashier** work in one branch. They sell from the till and open My Sales for the receipts they recorded. They cannot edit a saved sale. Inventory, purchases, prices, staff, settings, and reports stay with the owner.
 
 ## Assumptions
 
