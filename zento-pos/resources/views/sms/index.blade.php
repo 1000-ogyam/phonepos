@@ -40,7 +40,7 @@
         <h2 class="text-sm font-medium">Buy SMS</h2>
         <p class="mt-1 text-sm text-slate-600">Pay with Paystack. {{ money($unitCost) }} buys one text. The smallest purchase is 20 SMS.</p>
         @if (! $paystackReady)
-            <p class="mt-3 text-sm text-amber-700">Paystack is not ready for this shop yet.</p>
+            <p class="mt-3 text-sm text-amber-700">SMS top-up is not available right now.</p>
         @endif
         <p id="sms-buy-error" class="mt-3 hidden text-sm text-rose-600"></p>
         <div class="mt-4 flex flex-wrap gap-2">

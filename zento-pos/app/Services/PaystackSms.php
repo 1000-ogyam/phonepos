@@ -19,12 +19,12 @@ class PaystackSms
 
     public function secret(): string
     {
-        return trim((string) setting('paystack_secret_key', ''));
+        return trim((string) config('services.paystack.secret_key', ''));
     }
 
     public function publicKey(): string
     {
-        return trim((string) setting('paystack_public_key', ''));
+        return trim((string) config('services.paystack.public_key', ''));
     }
 
     public function start(User $user, int $smsCount): array
@@ -32,7 +32,7 @@ class PaystackSms
         $this->wallet->ensureTables();
 
         if (! $this->ready()) {
-            throw new RuntimeException('Save the Paystack public and secret keys before buying SMS.');
+            throw new RuntimeException('SMS top-up is not available right now.');
         }
 
         $unit = $this->wallet->unitCost();

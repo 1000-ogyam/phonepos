@@ -7,7 +7,6 @@ use App\Models\SmsUsage;
 use App\Services\ActivityLogger;
 use App\Services\ArkeselSms;
 use App\Services\PaystackSms;
-use App\Services\SettingsRepository;
 use App\Services\SmsWalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -97,34 +96,6 @@ class SmsController extends Controller
         }
 
         return response('ok');
-    }
-
-    public function keys(Request $request, SettingsRepository $settings, ActivityLogger $log): RedirectResponse
-    {
-        $data = $request->validate([
-            'paystack_public_key' => ['nullable', 'string', 'max:120'],
-            'paystack_secret_key' => ['nullable', 'string', 'max:120'],
-            'unit_cost' => ['required', 'numeric', 'min:0.01', 'max:5'],
-        ]);
-
-        $payload = [];
-
-        if ($request->filled('paystack_public_key')) {
-            $payload['paystack_public_key'] = $data['paystack_public_key'];
-        }
-
-        if ($request->filled('paystack_secret_key')) {
-            $payload['paystack_secret_key'] = $data['paystack_secret_key'];
-        }
-
-        if ($payload !== []) {
-            $settings->setMany($payload);
-        }
-
-        app(SmsWalletService::class)->setUnitCost((float) $data['unit_cost']);
-        $log->log('sms.settings', 'Updated SMS price or Paystack keys');
-
-        return back()->with('success', 'SMS settings saved.');
     }
 
     public function test(ArkeselSms $sms): RedirectResponse

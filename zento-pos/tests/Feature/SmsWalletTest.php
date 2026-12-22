@@ -33,7 +33,9 @@ class SmsWalletTest extends TestCase
             ->assertSee('Buy SMS')
             ->assertSee('Pay with Paystack')
             ->assertDontSee('Arkesel account')
-            ->assertDontSee('Price and Paystack');
+            ->assertDontSee('Price and Paystack')
+            ->assertDontSee('Paystack keys')
+            ->assertDontSee('Save Paystack keys');
 
         $this->actingAs($cashier)->get(route('sms.index'))->assertForbidden();
         $this->actingAs($cashier)->post(route('sms.buy'), ['sms_count' => 100])->assertForbidden();
@@ -115,9 +117,9 @@ class SmsWalletTest extends TestCase
     {
         $owner = User::query()->where('email', 'owner@zentopos.test')->first();
 
-        app(SettingsRepository::class)->setMany([
-            'paystack_secret_key' => 'sk_test_secret',
-            'paystack_public_key' => 'pk_test_public',
+        config([
+            'services.paystack.secret_key' => 'sk_test_secret',
+            'services.paystack.public_key' => 'pk_test_public',
         ]);
 
         Http::fake([
@@ -164,30 +166,26 @@ class SmsWalletTest extends TestCase
         $this->assertSame(100, app(SmsWalletService::class)->credits());
     }
 
-    public function test_a_blank_paystack_secret_keeps_the_saved_key(): void
+    public function test_paystack_keys_stay_in_config_and_off_the_sms_page(): void
     {
         $owner = User::query()->where('email', 'owner@zentopos.test')->first();
 
-        $this->actingAs($owner)->put(route('sms.keys'), [
-            'unit_cost' => 0.05,
-            'paystack_public_key' => 'pk_test_public',
-            'paystack_secret_key' => 'sk_test_secret',
-        ])->assertRedirect();
-
-        $this->actingAs($owner)->put(route('sms.keys'), [
-            'unit_cost' => 0.06,
-            'paystack_public_key' => '',
-            'paystack_secret_key' => '',
-        ])->assertRedirect();
-
-        $this->assertSame('sk_test_secret', setting('paystack_secret_key'));
-        $this->assertSame('pk_test_public', setting('paystack_public_key'));
-        $this->assertEquals(0.06, app(SmsWalletService::class)->unitCost());
+        config([
+            'services.paystack.public_key' => 'pk_test_public',
+            'services.paystack.secret_key' => 'sk_test_secret',
+        ]);
 
         $this->actingAs($owner)->get(route('sms.index'))
             ->assertOk()
-            ->assertDontSee('sk_test_secret')
-            ->assertDontSee('Price and Paystack');
+            ->assertSee('Pay with Paystack')
+            ->assertDontSee('Paystack keys')
+            ->assertDontSee('pk_test_public')
+            ->assertDontSee('sk_test_secret');
+
+        $this->actingAs($owner)->put('/sms/keys', [
+            'paystack_public_key' => 'pk_test_other',
+            'paystack_secret_key' => 'sk_test_other',
+        ])->assertNotFound();
     }
 
     private function sellCable(): void

@@ -218,7 +218,6 @@ $register = function () {
             Route::post('/sms/buy', [SmsController::class, 'buy'])->name('sms.buy');
             Route::post('/sms/paystack/confirm', [SmsController::class, 'confirm'])->name('sms.paystack.confirm');
             Route::get('/sms/paystack/callback', [SmsController::class, 'callback'])->name('sms.paystack.callback');
-            Route::put('/sms/keys', [SmsController::class, 'keys'])->name('sms.keys');
             Route::post('/sms/test', [SmsController::class, 'test'])->name('sms.test');
         });
 
